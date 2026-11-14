@@ -2,16 +2,26 @@
 const IDX='wm:index', PKEY=id=>'wm:p:'+id, CURKEY='wm:current', LEGACY='wallmap';
 let projId=null, projIndex=[];
 const QUIET=/^(Saving…|Saved|Ready|Loading…|Saving\.\.\.)$/;
-function setStatus(t){
+/* the undo key as this machine shows it */
+const MODK=/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘':'Ctrl+';
+/* a failure, a nudge about what to do first, or (anything else) a confirmation */
+const ST_BAD=/fail|error|cannot|can't|could not|couldn|blocked|refused|in use|unavailable|not valid|no printer|stopped|^needs |only \d+ free|more than a port|not be loaded/i;
+const ST_INFO=/^nothing|first$|^choose|^pick|^keep at least|^no tiles|^no screens|have no joint|is a backup port|need chrome|^working offline|^reading|^syncing|data runs cleared/i;
+function setStatus(t,kind){
   const el=document.getElementById('status'); if(!el) return;
   el.textContent=t; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   if(QUIET.test(String(t))||performance.now()<2500) return;    /* stay quiet while the app is starting */
   let x=document.getElementById('toast');
   if(!x){ x=document.createElement('div'); x.id='toast'; document.body.appendChild(x); }
-  const bad=/fail|error|not |cannot|can't|couldn|over |blocked|refused|in use|nothing|no printer|stopped/i.test(t);
-  x.className=bad?'bad':''; x.innerHTML=`<i>${bad?'!':'✓'}</i><span>${escp(String(t))}</span>`;
+  const k=kind||(ST_BAD.test(t)?'bad':ST_INFO.test(t)?'info':'ok'), bad=k==='bad';
+  x.className=k==='ok'?'':k; x.innerHTML=`<i>${bad?'!':k==='info'?'i':'✓'}</i><span>${escp(String(t))}</span>`;
+  /* over the canvas, clear of the title; over a dialog it sits at the top of the window */
+  const st=document.getElementById('stage'), r=st&&st.getBoundingClientRect();
+  const dlg=document.querySelector('.mask:not(.hide)')||(typeof pmOpen!=='undefined'&&pmOpen);
+  if(r&&r.width&&!dlg){ x.style.left=(r.left+r.width/2)+'px'; x.style.top=(r.top+14)+'px'; x.style.maxWidth=Math.max(220,r.width-28)+'px'; }
+  else { x.style.left=x.style.top=x.style.maxWidth=''; }
   requestAnimationFrame(()=>x.classList.add('on'));
-  clearTimeout(setStatus._t); setStatus._t=setTimeout(()=>x.classList.remove('on'),bad?4200:2600);
+  clearTimeout(setStatus._t); setStatus._t=setTimeout(()=>x.classList.remove('on'),k==='ok'?Math.max(2600,String(t).length*55):4600);
 }
 
 function rawTiles(d){
@@ -37,10 +47,23 @@ function touchIndex(){
   projIndex.sort((a,b)=>b.updated-a.updated);
 }
 let tmr=null, pushTmr=null;
+/* write a pending autosave now, before the open project changes under it */
+async function flushSave(){
+  if(!tmr||!projId) return;
+  clearTimeout(tmr); tmr=null;
+  await sSet(PKEY(projId),S); touchIndex(); await sSet(IDX,projIndex);
+}
+function resetView(){
+  cur=0; focusIdx=null; prevView=null; active={power:0,data:0};
+  undoStack.length=0; redoStack.length=0; updateUndoUI();
+  document.getElementById('focusBar').classList.add('hide');
+  document.getElementById('focusBtn').classList.remove('on');
+}
 function save(){
   if(!projId) return;
   setStatus('Saving…'); clearTimeout(tmr);
   tmr=setTimeout(async()=>{
+    tmr=null;
     try{
       await sSet(PKEY(projId),S);
       touchIndex();
@@ -53,17 +76,17 @@ function save(){
   },420);
 }
 async function openProject(id){
+  await flushSave();
   const d=await sGet(PKEY(id));
   if(!d||!Array.isArray(d.screens)){ setStatus('That project could not be loaded'); return; }
-  projId=id; S=d; normalize(); cur=0; focusIdx=null; active={power:0,data:0};
-  undoStack.length=0; redoStack.length=0; updateUndoUI();
-  document.getElementById('focusBar').classList.add('hide');
+  projId=id; S=d; normalize(); resetView();
   closeMask('pjModal');
   renderTabs(); setMode('layout'); renderSide(); fitView();
   setStatus('Opened '+(S.name||'project'));
   await sSet(CURKEY,id);
 }
 async function newProject(name,cfg){
+  await flushSave();
   S=blankProject();
   if(name) S.name=name;
   if(cfg){                                      /* from the setup dialog: settings only, screens come later */
@@ -72,9 +95,7 @@ async function newProject(name,cfg){
     if(cfg.custom) S.customPanels.push(cfg.custom);
     S.defPanel=cfg.panelId; S.defFeed=cfg.feed; addUnit(cfg.procId);
   }
-  projId=uid('p'); normalize(); cur=0; focusIdx=null; active={power:0,data:0};
-  undoStack.length=0; redoStack.length=0; updateUndoUI();
-  document.getElementById('focusBar').classList.add('hide');
+  projId=uid('p'); normalize(); resetView();
   touchIndex();
   closeMask('pjModal');
   renderTabs(); setMode('layout'); renderSide(); fitView(); renderProjects();

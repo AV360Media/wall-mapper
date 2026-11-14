@@ -22,7 +22,7 @@ function closeScreenMenu(){ const m=document.getElementById('ctxMenu'); if(m) m.
 function ctxDelete(i){
   const name=(S.screens[i].name||'Screen').trim();
   selectScreen(i); delScreen();
-  setStatus(`Deleted ${name} · ⌘Z to undo`);
+  setStatus(`Deleted ${name} · ${MODK}Z to undo`);
 }
 document.addEventListener('mousedown',e=>{
   if(e.target.closest('#ctxMenu')||!document.getElementById('ctxMenu')) return;
@@ -30,6 +30,25 @@ document.addEventListener('mousedown',e=>{
 },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeScreenMenu(); });
 window.addEventListener('blur',closeScreenMenu);
+/* ---- side panels: the details panel tucks away, and both float over the canvas when the window is narrow ---- */
+const NARROW=1180, TIGHT=900;
+let wasW=innerWidth;
+function setPanel(k,on){
+  document.body.classList.toggle(k,on);
+  const b=document.getElementById(k==='insp'?'inspBtn':'ctlBtn'); if(b) b.classList.toggle('on',on);
+  requestAnimationFrame(segSync);
+}
+function togglePanel(k){
+  const on=!document.body.classList.contains(k); setPanel(k,on);
+  if(k==='insp'&&innerWidth>=NARROW) try{ localStorage.setItem('wm.insp',on?'1':'0'); }catch(e){}
+}
+function fitPanels(first){
+  const w=innerWidth; let keep='1'; try{ keep=localStorage.getItem('wm.insp')||'1'; }catch(e){}
+  if(first===true||(w<NARROW)!==(wasW<NARROW)) setPanel('insp',w>=NARROW&&keep==='1');
+  if(first===true||(w<TIGHT)!==(wasW<TIGHT)) setPanel('ctl',w>=TIGHT);
+  wasW=w;
+}
+window.addEventListener('resize',fitPanels); fitPanels(true);
 function renderTabs(){
   document.getElementById('tabs').innerHTML=
     S.screens.map((s,i)=>`<div class="tab ${i===cur?'on':''}" title="${escp(s.name)}" onclick="selectScreen(${i})" ondblclick="enterFocus(${i})"
@@ -73,13 +92,12 @@ function renderSlots(){
     const n=LT(s,ch).length, hidden=ch.tiles.length-n, bk=mode==='data'&&isBackupRun(s,ch);
     const owner=mode==='data'?portOwner(unitOf(s),i,s):null;
     if(owner) return `<div class="slot taken" title="Port ${i+1} is already used on ${escp(owner.name)}">
-      ${escp(ch.name)}<span class="n">${escp(owner.name.slice(0,4))}</span>
-      <span class="bar" style="background:#3d4859"></span></div>`;
+      ${escp(ch.name)}</div>`;
     const cap=mode==='data'?(unitProc(unitOf(s)).ports||0):0;
     const beyond=cap&&i>=cap;
     return `<div class="slot ${n?'used':''} ${active[mode]===i?'on':''} ${beyond?'beyond':''}" style="${bk?'opacity:.6;border-style:dashed':''}"
       onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?' — beyond this processor\u2019s port count':''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
-      ${escp(ch.name)}${bk?'<span class="n">bk</span>':(n?`<span class="n">${n}</span>`:'')}
+      ${escp(ch.name)}${bk?'<span class="n">bk</span>':''}
       <span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span></div>`;
   }).join('');
 }
@@ -106,7 +124,9 @@ function renderSide(){
       <div class="trk"><div class="fil" style="width:${Math.min(100,k.pct)}%;background:${col}"></div></div>
       <div class="ft"><span>${LT(s,ch).length} tiles · ${escp(portShort(s,ch))}</span><span>${over?'OVER':escp(pr.pt||'')}</span></div></div>`;
   }).join(''):'<div class="empty">No data runs assigned yet.</div>';
-  const ptot=procCap(pr), cap=ptot?t.px/ptot*100:0;
+  /* the processor's load counts every screen it feeds, not only this one */
+  const ptot=procCap(pr), mates=S.screens.filter(x=>unitOf(x)===unitOf(s));
+  const cap=ptot?mates.reduce((n,x)=>n+totals(x).px,0)/ptot*100:0;
   document.getElementById('totals').innerHTML=`
     <div class="row"><span>Resolution</span><span class="v">${t.resW} × ${t.resH}</span></div>
     <div class="row"><span>Per panel</span><span class="v">${(()=>{ const pn=panelById(s.panelId); return pn?`${pn.pw} × ${pn.ph} px`:'—'; })()}</span></div>
@@ -117,8 +137,8 @@ function renderSide(){
     <div class="row"><span>Best view from</span><span class="v">${ftR(viewDist(s).best)}</span></div>`:''}
     <div class="row"><span>Tiles</span><span class="v">${t.tiles}</span></div>
     <div class="row"><span>Weight</span><span class="v">${t.lb?lbFmt(t.lb):'—'}</span></div>
-    <div class="row"><span>Processor use</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
     <div class="row"><span>Processor</span><span class="v">${escp(unitLabel(unitOf(s)))}</span></div>
+    <div class="row"><span>Processor load${mates.length>1?' · '+mates.length+' screens':''}</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
     <div class="row"><span>Ports used</span><span class="v ${unitLoad(unitOf(s)).over?'w':''}">${unitLoad(unitOf(s)).used} / ${unitLoad(unitOf(s)).ports||'—'}</span></div>
     <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+bitDepth()+'-bit':'—'}</span></div>
     <div class="row"><span>Load max / avg</span><span class="v">${(t.wMax/1000).toFixed(2)} / ${(t.wAvg/1000).toFixed(2)} kW</span></div>
@@ -136,9 +156,8 @@ function renderSide(){
 function syncForm(){
   const s=sc()||startScreen(blankScreen(1)), p=panelById(s.panelId), o=opt();   /* no screens: show what the next one gets */
   const prU=procOf(s), pr=prU.id==='none'?null:prU;
-  const canMap=!!p;
-  document.getElementById('modeSeg').style.opacity=canMap?'1':'.45';
-  document.getElementById('modeSeg').style.pointerEvents=canMap?'':'none';
+  document.getElementById('modeSeg').style.opacity=canMap()?'1':'.45';
+  document.getElementById('modeSeg').style.pointerEvents=canMap()?'':'none';
   document.getElementById('projName').value=S.name;
   document.getElementById('projVenue').value=S.venue||'';
   document.getElementById('scName').value=s.name;
@@ -151,9 +170,12 @@ function syncForm(){
   document.getElementById('aoDirWrap').style.display=mode==='data'?'none':'';
   /* data runs always fill their port, so the length box is for power only */
   document.getElementById('aoLenWrap').style.display=mode==='data'?'none':'';
-  const an=document.getElementById('aoNote'), tp=p?tilesPerPort(s):0;
-  an.style.display=mode==='data'&&tp?'':'none';
-  an.textContent=tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${bitDepth()}-bit${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'';
+  const an=document.getElementById('aoNote'), tp=p?tilesPerPort(s):0, tc=p?tilesPerCircuit(s):0;
+  an.style.display=(mode==='data'?tp:mode==='power'&&tc)?'':'none';
+  an.textContent=mode==='power'
+    ? (tc?`A ${o.breaker} A circuit at ${o.volts} V carries up to ${tc} tile${tc===1?'':'s'} (${o.useAvg?'average':'max'} watts${o.derate?', 80% derate':''})`:'')
+    : (tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${bitDepth()}-bit${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'');
+  document.getElementById('aoLen').placeholder=tc?'Auto · '+tc:'Auto';
   const pk=document.getElementById('panelPick');
   pk.innerHTML=p
     ? `<span class="t">${escp(p.brand+' '+p.model)}</span><span class="s">${p.pitch} mm · ${p.pw}×${p.ph} px · ${p.lb||'?'} lb</span>`

@@ -53,6 +53,7 @@ function delUnit(id){
   const fallback=U.find(x=>x!==u);
   S.screens.forEach(x=>{ if(x.procRef===id) x.procRef=fallback.id; });
   S.procs=U.filter(x=>x.id!==id);
+  S.procs.forEach(x=>{ if(x.bkUnit===id) x.bkUnit=''; });   /* nothing left to mirror onto */
   syncForm(); renderSlots(); renderSide(); redraw(); save();
 }
 function renameUnit(id,v){
@@ -143,8 +144,8 @@ function setMode(m){
   const hints={
     arrange:'Drag screens to position them. Hold Alt to place freely.',
     layout:'Click tiles to switch them off for cutouts.',
-    power:'Pick a circuit, then drag across tiles in order. Right-drag to erase. Keys 1–9 and 0 pick C1–C10; hold Shift for C11–C20.',
-    data:'Pick a port, then drag across tiles in order. Right-drag to erase. Keys 1–9 and 0 pick P1–P10; hold Shift for P11–P20.'};
+    power:'Pick a circuit, then drag across tiles in the order they are cabled. Right-drag to erase. Number keys pick a circuit.',
+    data:'Pick a port, then drag across tiles in the order they are cabled. Right-drag to erase. Number keys pick a port.'};
   document.getElementById('modeHint').textContent=hints[m];
   if(m==='layout') setTileTool(tileTool);
   document.getElementById('helper').textContent='⌘/Ctrl + scroll to zoom · double-click a screen to focus';
@@ -165,8 +166,7 @@ function keyPick(i){
       +`<span class="kt-sub">${n?n+' tile'+(n===1?'':'s'):'empty'}</span>`;
     t.className='on';
   } else {
-    t.innerHTML=`<b>${escp((mode==='data'?'P':'C')+(i+1))}</b><span class="kt-sub">${escp(document.getElementById('status').textContent||'not available')}</span>`;
-    t.className='on bad';
+    t.className=''; return;                       /* the message already says why */
   }
   clearTimeout(keyPick._t); keyPick._t=setTimeout(()=>t.className='',1100);
 }
@@ -208,7 +208,6 @@ function autoChain(){
   pushUndo(mode==='power'?'auto-build circuits':'auto-build data runs');
   const s=sc();
   const dir=document.getElementById('aoDir').value;
-  const len=Math.max(1,+document.getElementById('aoLen').value||8);
   if(mode==='data') return autoData(s);
   const rows=[...Array(s.rows).keys()], cols=[...Array(s.cols).keys()], rb=[...rows].reverse();
   const seq=[];
@@ -219,10 +218,16 @@ function autoChain(){
   const u=unitOf(s);
   const avail=list.map((ch,i)=>({ch,i}))
     .filter(x=>!(mode==='data'&&(isBackupRun(s,x.ch)||portOwner(u,x.i,s))));
+  /* blank box: as many tiles as the breaker carries, shared out evenly so no circuit runs hotter than the rest */
+  const typed=Math.floor(+document.getElementById('aoLen').value)||0, max=tilesPerCircuit(s);
+  const need=Math.ceil(seq.length/(typed||max||8));
+  const len=typed||Math.ceil(seq.length/Math.max(1,need));
   let n=0;
   for(let i=0;i<seq.length&&n<avail.length;i+=len,n++) avail[n].ch.tiles=seq.slice(i,i+len);
-  if(seq.length>len*avail.length) setStatus(`Needs ${Math.ceil(seq.length/len)} circuits but there are only ${avail.length} — raise tiles per chain`);
-  else setStatus(`${n} circuit${n===1?'':'s'}, up to ${len} tiles each`);
+  if(!seq.length) setStatus('No tiles to map');
+  else if(seq.length>len*avail.length) setStatus(`Needs ${need} circuits, only ${avail.length} available — ${seq.length-len*avail.length} tiles left without power. Use a bigger breaker or split the screen`,'bad');
+  else setStatus(`${n} circuit${n===1?'':'s'}, ${seq.length%len?'up to ':''}${len} tile${len===1?'':'s'} each`
+    +(typed&&max&&typed>max?` — over the breaker, which carries ${max}`:''),typed&&max&&typed>max?'bad':'ok');
   active[mode]=avail.length?avail[0].i:0;
   syncForm(); renderSlots(); redraw(); renderSide(); save();
 }
@@ -306,6 +311,11 @@ function autoData(s){
     +(portCap(procOf(s))?'':' — standard 650k port assumed, pick a processor for its exact capacity'));
   active.data=avail.length?avail[0].i:0;
   syncForm(); renderSlots(); redraw(); renderSide(); save();
+}
+/* tiles one breaker carries on the project's power basis */
+function tilesPerCircuit(s){
+  const p=panelById(s.panelId), o=opt(), w=p?(o.useAvg?p.wavg:p.wmax):0;
+  return w>0?Math.max(1,Math.floor((o.breaker||20)*(o.derate?0.8:1)*(o.volts||120)/w)):0;
 }
 function tidyChains(){ S.screens.forEach(hardPrune); }
 function clearAllMapping(){

@@ -63,7 +63,8 @@ function screenFacts(s){
   return f;
 }
 function setFacts(){
-  const st=setTotalsCalc(), o=opt(), f=[];
+  const o=opt(), f=[], st={tiles:0,lb:0,wMax:0};        /* what is on this sheet, not the whole set */
+  visible().forEach(s=>{ const t=totals(s); st.tiles+=t.tiles; st.lb+=t.lb; st.wMax+=t.wMax; });
   if(titleVenue()) f.push(['Venue',titleVenue()]);
   f.push(['View',o.rear?'Rear':'Front']);
   f.push(['Screens',`${visible().length} of ${S.screens.length}`]);

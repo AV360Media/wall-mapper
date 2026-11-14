@@ -22,6 +22,8 @@ function redraw(){
   if(dragGuides.length) drawGuides(ctx,B,w,h);
   document.getElementById('zoomPct').textContent=Math.round(view.k*100)+'%';
 }
+/* the canvas follows its stage when a side panel opens, closes or the window changes */
+if(window.ResizeObserver) new ResizeObserver(()=>{ if(S&&(cv.clientWidth!==stage.clientWidth||cv.clientHeight!==stage.clientHeight)) try{ redraw(); }catch(e){} }).observe(stage);
 function drawArrangeGrid(ctx,w,h){
   const step=SNAP*4;
   const x0=Math.floor((-view.x/view.k)/step)*step, y0=Math.floor((-view.y/view.k)/step)*step;

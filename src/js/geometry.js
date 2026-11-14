@@ -166,9 +166,18 @@ function openPlan(){
   host.innerHTML=''; c.style.width='100%'; c.style.height='auto'; c.style.borderRadius='10px'; host.appendChild(c);
   document.getElementById('planModal').classList.remove('hide');
 }
-function planPDF(){
+async function planPDF(){
   closeMask('planModal');
-  const c=withPrint(()=>planCanvas());
-  download(buildPDF([{jpg:b64ToBytes(c.toDataURL('image/jpeg',0.95).split(',')[1]),pw:c.width,ph:c.height,w:c.width,h:c.height}]),fileBase()+' plan.pdf');
-  setStatus('Plan view downloaded');
+  const wasFocus=focusIdx, o=Object.assign({},expOf(),{sheet:true});
+  try{
+    const blob=await withPrint(()=>{ XO=o; focusIdx=null;   /* one vector sheet, same frame as the drawing set */
+      const sh={t:'Plan view',d:drawPlan(null,true),paint:ctx=>drawPlan(ctx,false)}, doc=new PdfDoc();
+      sh.pg=pageFor(sh.d,o);
+      const {W,H}=sh.pg, ctx=new PdfCtx(doc,W,H); ctx.base=[1,0,0,-1,0,H];
+      paintSheet(ctx,sh,0,[sh]); doc.page(W,H,ctx);
+      return doc.blob(); });
+    download(blob,fileBase()+' plan.pdf');
+    setStatus('Plan view downloaded');
+  }catch(e){ console.error(e); setStatus('Plan PDF failed: '+e.message,'bad'); }
+  finally{ XO=null; focusIdx=wasFocus; }
 }

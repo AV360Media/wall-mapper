@@ -140,7 +140,7 @@ function pmFix(kind,id){
   if(r.moved) bits.push(`moved ${r.moved} run${r.moved===1?'':'s'} to free ports`);
   pmLastFix=bits.length?{at,text:bits.join(', ')}:null;
   pmSync();
-  setStatus(bits.length?'Fixed: '+bits.join(', ')+' · ⌘Z to undo':'Nothing needed changing');
+  setStatus(bits.length?'Fixed: '+bits.join(', ')+' · '+MODK+'Z to undo':'Nothing needed changing');
 }
 /* the fix just applied, offered back until anything else changes */
 let pmLastFix=null;

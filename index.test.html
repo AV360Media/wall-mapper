@@ -939,6 +939,87 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
 .ex-thumbs canvas:hover{outline-color:var(--line2)}
 .ex-thumbs canvas.on{outline-color:var(--ac)}
 @media (max-width:1000px){.ex-wrap{grid-template-columns:1fr}.ex-prev{position:static;height:460px}}
+
+/* =====================================================================
+   FIT · the layout follows the window, and the small things line up
+   ===================================================================== */
+/* side panels: tucked away with their toggles, floating over the canvas when there is no room beside it */
+body:not(.insp) aside.r,body:not(.ctl) aside.l{display:none}
+#ctlBtn{display:none;flex-shrink:0}
+.hgroup .btn.ico.on,#ctlBtn.on{color:var(--tx);background:var(--hover)}
+aside{overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:1179px){
+  aside.r{position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:var(--shadow-lg);animation:none;max-width:calc(100% - 24px)}
+  .tabtools .btn.sm:not(.ico){font-size:0;gap:0;padding:8px}
+  .tabtools .btn.sm:not(.ico) svg{width:16px;height:16px;opacity:1}
+}
+@media (max-width:899px){
+  #ctlBtn{display:inline-flex}
+  aside.l{position:absolute;left:0;top:0;bottom:0;z-index:31;box-shadow:var(--shadow-lg);animation:none;max-width:calc(100% - 24px)}
+  .rail{width:64px;padding:14px 7px 12px}
+  .shell{padding:12px 10px 10px 0;gap:10px}
+  #projName{font-size:20px!important}
+  .eyebrow b{display:none}
+}
+@media (max-width:560px){
+  .rail{width:56px;padding:12px 5px 10px}
+  .rail-logo{width:34px;height:34px}
+  .seg.vert button span{display:none}
+  .seg.vert button{padding:11px 0}
+  .rail-btn,.thm{width:40px;height:40px}
+  #projVenue{display:none}
+  #exMenu>.btn.pri{font-size:0;gap:0;padding:9px 11px}
+  #exMenu>.btn.pri .car{display:none}
+  .actions{gap:6px}
+  .modal{padding:20px 18px!important;border-radius:18px}
+  .modal.form .acts,.modal.wide .acts{margin:14px -18px -20px;padding:12px 18px 18px}
+  .lbgrid{grid-template-columns:1fr 1fr!important}
+}
+/* canvas overlays keep out of each other's way */
+#stage{container-type:inline-size}
+body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
+#cv{touch-action:none}
+.helper{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 300px);opacity:1}
+@container (max-width:620px){.helper{display:none}}
+@container (max-width:330px){.zoombar .pct{display:none} #focusBar span{display:none} #focusBar{padding:5px}}
+#keyToast{top:64px}
+#toast{transition:transform .6s var(--spring),opacity .25s;text-align:left;line-height:1.4;border-radius:22px}
+#toast i{flex-shrink:0}
+#toast.info i{background:var(--tx3)}
+
+/* port and circuit chips: the name, its colour, nothing fighting for the corner */
+.slot{height:34px;cursor:pointer;user-select:none}
+.slot .bar{bottom:4px}
+.slot .n{top:3px;right:5px;font-size:8px;opacity:.6;color:#c084fc}
+.slot:not(.used):not(.on){color:var(--tx3);background:transparent}
+.slot:not(.used):not(.on):hover{background:var(--hover);color:var(--tx)}
+.slot.taken,.slot.taken:hover{opacity:.38;cursor:not-allowed;color:var(--tx3);border-style:solid;
+  background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line2) 5px 6px)}
+.slot.beyond:not(.on){opacity:.45}
+#aoNote{margin:0 0 10px!important}
+#bkNote:empty,#lkNote:empty,#scGeo:empty,.warn:empty,#ptMsg:empty,#btNote:empty{display:none}
+#bkNote{margin-top:8px}
+#ptMsg{margin-top:8px}
+
+/* settings: the tabs stay put and the pane under them is plainly a scrolling area */
+.modal.st{max-height:min(88vh,860px)}
+.stbody{margin:0 -28px;padding:18px 28px 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:300px}
+.modal.st .stabs{margin-bottom:16px}
+.modal.st>.acts{margin-top:16px}
+.stpane .grp{margin:18px 0 10px}
+.stpane .stlead+.grp{margin-top:4px}
+.stlead{font-size:12px;color:var(--tx2);margin:0 0 16px}
+.spec textarea{font-family:var(--sans)}
+.ex-nav .btn{width:34px;height:32px}
+.bt-row .x,.u-x{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;transition:background .15s,color .15s}
+.bt-row .x:hover,.u-x:hover{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.empty{font-size:12px;padding:6px 0}
+/* keyboard users see where they are */
+.btn:focus-visible,.slot:focus-visible,.tab:focus-visible,.rail-btn:focus-visible,.seg button:focus-visible,.picker:focus-visible,.item:focus-visible,
+.zoombar button:focus-visible,.stabs button:focus-visible,.menu-pop button:focus-visible{outline:none;box-shadow:var(--ring),0 0 0 1px var(--ac)}
+.stabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.stabs button{flex-shrink:0}
+.testtag{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -972,6 +1053,9 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
           <button class="btn ghost ico" id="undoBtn" onclick="undo()" title="Undo (Ctrl/⌘ Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
           <button class="btn ghost ico" id="redoBtn" onclick="redo()" title="Redo (Ctrl/⌘ Shift Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
         </div>
+        <div class="hgroup" id="inspGrp">
+          <button class="btn ghost ico" id="inspBtn" onclick="togglePanel('insp')" title="Show or hide the details panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
+        </div>
         <div class="menu" id="exMenu">
       <button class="btn pri" onclick="toggleMenu('exMenu',event)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export <span class="car">▾</span></button>
       <div class="menu-pop right">
@@ -988,12 +1072,13 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
     </header>
 
   <div class="tabbar">
+    <button class="btn ghost sm ico" id="ctlBtn" onclick="togglePanel('ctl')" title="Show or hide the controls"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
     <div class="tabs" id="tabs"></div>
     <div class="tabtools">
-      <button class="btn ghost sm" onclick="openBatch()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add screens</button>
-      <button class="btn ghost sm" onclick="dupScreen()"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Duplicate</button>
-      <button class="btn ghost sm" onclick="tidySet()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/></svg>Tidy set</button>
-      <button class="btn ghost sm" onclick="openPlan()"><svg viewBox="0 0 24 24"><path d="M3 17c4-6 14-6 18 0"/><path d="M12 21v-3"/></svg>Plan view</button>
+      <button class="btn ghost sm" title="Add screens" onclick="openBatch()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add screens</button>
+      <button class="btn ghost sm" title="Duplicate this screen" onclick="dupScreen()"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Duplicate</button>
+      <button class="btn ghost sm" title="Line the screens up in a row" onclick="tidySet()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/></svg>Tidy set</button>
+      <button class="btn ghost sm" title="Plan view, seen from above" onclick="openPlan()"><svg viewBox="0 0 24 24"><path d="M3 17c4-6 14-6 18 0"/><path d="M12 21v-3"/></svg>Plan view</button>
       <div class="menu" id="scMenu">
         <button class="btn ghost sm ico" onclick="toggleMenu('scMenu',event)" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
         <div class="menu-pop right">
@@ -1027,7 +1112,7 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
         <div class="slots" id="slots"></div>
         <div class="autobox">
           <div class="g2">
-            <div class="f" id="aoLenWrap"><label>Tiles per chain</label><input type="number" min="1" id="aoLen" value="8" /></div>
+            <div class="f" id="aoLenWrap"><label>Tiles per circuit</label><input type="number" min="1" id="aoLen" placeholder="Auto" title="Leave blank to fill each breaker and share the tiles out evenly" /></div>
             <div class="f" id="aoDirWrap"><label>Run along</label><select id="aoDir"><option value="col">Columns</option><option value="row">Rows</option></select></div>
             <div class="f" id="aoFeedWrap" style="display:none"><label>Home runs from</label><select id="aoFeed" onchange="sc().feed=this.value;save()">
               <option value="auto">Auto</option><option value="top">Top</option><option value="bottom">Bottom</option>
@@ -1079,11 +1164,11 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
       </div>
       <div class="helper" id="helper"></div>
       <div class="zoombar">
-        <button onclick="zoomBy(1/1.25)">–</button>
+        <button onclick="zoomBy(1/1.25)" title="Zoom out">–</button>
         <span class="pct" id="zoomPct">100%</span>
-        <button onclick="zoomBy(1.25)">+</button>
-        <button class="wide" onclick="fitView()">Fit</button>
-        <button class="wide" id="focusBtn" onclick="toggleFocus()">Focus</button>
+        <button onclick="zoomBy(1.25)" title="Zoom in">+</button>
+        <button class="wide" onclick="fitView()" title="Fit everything in view (F)">Fit</button>
+        <button class="wide" id="focusBtn" onclick="toggleFocus()" title="Show only the selected screen">Focus</button>
       </div>
     </div>
 
@@ -1233,7 +1318,8 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
       </div>
       <div class="stpane" data-p="cabling">
         <p class="stlead">Drives the cable counts on the pull list and the cable schedule.</p>
-      
+      <div class="grp">Power</div>
+
       <div class="f"><label>Power trunk</label>
         <select id="cbTrunk" onchange="setCab('trunk',this.value)">
           <option value="soca">Socapex trunk + breakouts</option>
@@ -1258,7 +1344,8 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
       <div class="f" id="cbTailWrap"><label>Breakout tail (ft)</label>
         <input type="number" min="1" id="cbPTail" oninput="setCab('pTail',+this.value)" /></div>
 
-      <div class="f" style="margin-top:12px"><label>Data feed to the wall</label>
+      <div class="grp">Data</div>
+      <div class="f"><label>Data feed to the wall</label>
         <select id="cbFeed" onchange="setCab('feed',this.value)">
           <option value="copper">Cat6 direct from processor</option>
           <option value="fiber">Fibre + converters</option>
@@ -1283,7 +1370,7 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
           <div class="f"><label>Fibre runs</label><input type="number" min="0" id="cbFibQty" oninput="setCab('fiberQty',+this.value)" /></div>
           <div class="f"><label>Fibre length (ft)</label><input type="number" min="1" id="cbFibLen" oninput="setCab('fiberLen',+this.value)" /></div>
         </div>
-        <label class="sw" style="border:none;padding:2px 0">Run backup fibre<input type="checkbox" id="cbFbk" onchange="setCab('fiberBackup',this.checked)" /></label>
+        <label class="sw" style="border:none;margin:2px 0 10px">Run backup fibre<input type="checkbox" id="cbFbk" onchange="setCab('fiberBackup',this.checked)" /></label>
         <div class="f"><label>Cat6 tail from converter (ft)</label><input type="number" min="1" id="cbTail" oninput="setCab('dTail',+this.value)" /></div>
       </div>
       <div class="f"><label>Data jumper (ft)</label>
@@ -1348,7 +1435,7 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
     <div class="list" id="btList" style="max-height:38vh"></div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn sm" style="flex:1" onclick="batchAddRow()">+ Add another screen</button>
-      <select id="btBulk" onchange="batchBulkUnit(this.value)" style="flex:1;background:var(--elev);border:1px solid var(--line2);color:var(--tx);padding:5px 7px;border-radius:5px;font-size:11px"></select>
+      <select id="btBulk" class="bksel" onchange="batchBulkUnit(this.value)" style="flex:1;width:auto"></select>
     </div>
     <div class="hint" id="btNote" style="margin-top:8px"></div>
     <div class="acts">
@@ -1414,7 +1501,7 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
       </span>
       <button class="btn sm ghost" id="ptChk" onclick="ptCheck()">Check printer</button>
     </div>
-    <div class="hint" id="ptMsg" style="min-height:16px;margin-top:6px"></div>
+    <div class="hint" id="ptMsg"></div>
     <details class="lbsetup">
       <summary>Printer options and first-time setup</summary>
       <ol>
@@ -2096,9 +2183,14 @@ function normalize(){
   if(!S.opt.showPower&&!S.opt.showData) S.opt.showPower=true;
   let nx=0;
   if(PANEL_MOVED[S.defPanel]) S.defPanel=PANEL_MOVED[S.defPanel];
+  S.screens=(S.screens||[]).filter(s=>s&&typeof s==='object');
+  S.name=String(S.name||'Untitled Project');
+  if(!Array.isArray(S.customPanels)) S.customPanels=[];
   S.screens.forEach(s=>{
     if(PANEL_MOVED[s.panelId]) s.panelId=PANEL_MOVED[s.panelId];
-    s.off=s.off||[];
+    s.off=Array.isArray(s.off)?s.off:[];
+    s.rows=Math.max(1,Math.min(200,Math.floor(+s.rows)||4)); s.cols=Math.max(1,Math.min(200,Math.floor(+s.cols)||8));
+    s.id=s.id||uid('s'); s.name=String(s.name==null?'Screen':s.name);
     ['volts','breaker','derate','useAvg','rear','showPower','showData','detail'].forEach(f=>{ if(s[f]!==undefined) delete s[f]; });
     ['circuits','runs'].forEach(f=>{
       const kind=f==='circuits'?'power':'data', fresh=makeSlots(kind), old=s[f]||[];
@@ -2476,11 +2568,20 @@ function openPlan(){
   host.innerHTML=''; c.style.width='100%'; c.style.height='auto'; c.style.borderRadius='10px'; host.appendChild(c);
   document.getElementById('planModal').classList.remove('hide');
 }
-function planPDF(){
+async function planPDF(){
   closeMask('planModal');
-  const c=withPrint(()=>planCanvas());
-  download(buildPDF([{jpg:b64ToBytes(c.toDataURL('image/jpeg',0.95).split(',')[1]),pw:c.width,ph:c.height,w:c.width,h:c.height}]),fileBase()+' plan.pdf');
-  setStatus('Plan view downloaded');
+  const wasFocus=focusIdx, o=Object.assign({},expOf(),{sheet:true});
+  try{
+    const blob=await withPrint(()=>{ XO=o; focusIdx=null;   /* one vector sheet, same frame as the drawing set */
+      const sh={t:'Plan view',d:drawPlan(null,true),paint:ctx=>drawPlan(ctx,false)}, doc=new PdfDoc();
+      sh.pg=pageFor(sh.d,o);
+      const {W,H}=sh.pg, ctx=new PdfCtx(doc,W,H); ctx.base=[1,0,0,-1,0,H];
+      paintSheet(ctx,sh,0,[sh]); doc.page(W,H,ctx);
+      return doc.blob(); });
+    download(blob,fileBase()+' plan.pdf');
+    setStatus('Plan view downloaded');
+  }catch(e){ console.error(e); setStatus('Plan PDF failed: '+e.message,'bad'); }
+  finally{ XO=null; focusIdx=wasFocus; }
 }
 /* ========================= CABLING ========================= */
 const CVTS={
@@ -2784,7 +2885,8 @@ function screenFacts(s){
   return f;
 }
 function setFacts(){
-  const st=setTotalsCalc(), o=opt(), f=[];
+  const o=opt(), f=[], st={tiles:0,lb:0,wMax:0};        /* what is on this sheet, not the whole set */
+  visible().forEach(s=>{ const t=totals(s); st.tiles+=t.tiles; st.lb+=t.lb; st.wMax+=t.wMax; });
   if(titleVenue()) f.push(['Venue',titleVenue()]);
   f.push(['View',o.rear?'Rear':'Front']);
   f.push(['Screens',`${visible().length} of ${S.screens.length}`]);
@@ -3202,6 +3304,8 @@ function redraw(){
   if(dragGuides.length) drawGuides(ctx,B,w,h);
   document.getElementById('zoomPct').textContent=Math.round(view.k*100)+'%';
 }
+/* the canvas follows its stage when a side panel opens, closes or the window changes */
+if(window.ResizeObserver) new ResizeObserver(()=>{ if(S&&(cv.clientWidth!==stage.clientWidth||cv.clientHeight!==stage.clientHeight)) try{ redraw(); }catch(e){} }).observe(stage);
 function drawArrangeGrid(ctx,w,h){
   const step=SNAP*4;
   const x0=Math.floor((-view.x/view.k)/step)*step, y0=Math.floor((-view.y/view.k)/step)*step;
@@ -3274,6 +3378,7 @@ cv.addEventListener('wheel',e=>{
 
 /* ========================= FOCUS ========================= */
 function enterFocus(i){
+  if(!S.screens[i]){ needScreen(); return; }
   focusIdx=i; cur=i;
   if(!prevView) prevView={...view};
   document.getElementById('focusBar').classList.remove('hide');
@@ -3386,14 +3491,16 @@ function toWorld(e){
   const r=cv.getBoundingClientRect();
   return {x:(e.clientX-r.left-view.x)/view.k,y:(e.clientY-r.top-view.y)/view.k};
 }
-cv.addEventListener('dblclick',e=>{
+function cvDbl(e){
   e.preventDefault();
   const w=toWorld(e), h=pickScreen(w.x,w.y);
   if(h) enterFocus(h.i); else exitFocus();
-});
+}
+cv.addEventListener('dblclick',cvDbl);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 let ctxPress=null;
-cv.addEventListener('mousedown',e=>{
+cv.addEventListener('mousedown',cvDown);
+function cvDown(e){
   if(e.button===0&&document.querySelector('.menu.open')){ closeMenus(); return; }   /* first click just dismisses an open menu */
   ctxPress=e.button===2&&!spaceDown?{x:e.clientX,y:e.clientY}:null;
   if(e.button===2&&!spaceDown&&(mode==='power'||mode==='data')){
@@ -3426,8 +3533,9 @@ cv.addEventListener('mousedown',e=>{
   const rm=e.shiftKey||e.altKey;
   pushUndo(mode==='power'?'power run':mode==='data'?'data run':'tile change');
   paint={rm,seen:new Set([t]),last:w,lt:t}; applyTile(t,rm);
-});
-window.addEventListener('mousemove',e=>{
+}
+window.addEventListener('mousemove',cvMove);
+function cvMove(e){
   if(panning){ view.x+=e.clientX-panning.x; view.y+=e.clientY-panning.y; panning={x:e.clientX,y:e.clientY}; redraw(); return; }
   if(moving){
     const s=sc();
@@ -3439,7 +3547,7 @@ window.addEventListener('mousemove',e=>{
   }
   if(!paint) return;
   paintTo(toWorld(e));
-});
+}
 /* a fast drag skips tiles between mouse events: walk the whole path and take every tile it crosses */
 function paintTo(w){
   const a=paint.last||w, b=sbox(sc()), step=Math.max(2,Math.min(b.tw,b.th)/5);
@@ -3469,7 +3577,8 @@ function bridge(h,from,to,x,y){
   const m=opts.sort((u,v)=>d(u)-d(v))[0];
   if(!paint.seen.has(m)){ paint.seen.add(m); applyTile(m,paint.rm); }
 }
-window.addEventListener('mouseup',e=>{
+window.addEventListener('mouseup',cvUp);
+function cvUp(e){
   /* a right click that didn't move opens the screen menu */
   if(e.button===2&&ctxPress&&Math.hypot(e.clientX-ctxPress.x,e.clientY-ctxPress.y)<5){
     const w=toWorld(e), h=pickScreen(w.x,w.y);
@@ -3479,7 +3588,32 @@ window.addEventListener('mouseup',e=>{
   if(moving){ dragGuides=[]; if(moving.moved) save(); redraw(); }
   paint=null; panning=null; moving=null;
   cv.classList.remove('panning'); cv.classList.remove('move'); cv.classList.remove('erasing');
-});
+}
+/* ---- touch screens: one finger works like the mouse, two fingers pan and pinch, double-tap focuses ---- */
+let pinch=null, tapAt=0, tapXY=null;
+const touchEv=(t,e)=>({button:0,clientX:t.clientX,clientY:t.clientY,shiftKey:false,altKey:false,preventDefault(){ e.preventDefault(); }});
+const pinchOf=e=>{ const a=e.touches[0], b=e.touches[1];
+  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}; };
+cv.addEventListener('touchstart',e=>{
+  e.preventDefault(); closeScreenMenu();
+  if(e.touches.length===2){ paint=null; moving=null; panning=null; dragGuides=[]; pinch=pinchOf(e); return; }
+  if(e.touches.length!==1) return;
+  const t=e.touches[0], now=Date.now();
+  if(now-tapAt<320&&tapXY&&Math.hypot(t.clientX-tapXY.x,t.clientY-tapXY.y)<28){ tapAt=0; cvDbl(touchEv(t,e)); return; }
+  tapAt=now; tapXY={x:t.clientX,y:t.clientY};
+  cvDown(touchEv(t,e));
+},{passive:false});
+cv.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===2&&pinch){
+    const p=pinchOf(e), r=cv.getBoundingClientRect();
+    view.x+=p.x-pinch.x; view.y+=p.y-pinch.y;
+    zoomAt(view.k*p.d/pinch.d,p.x-r.left,p.y-r.top); pinch=p; return;
+  }
+  if(e.touches.length===1&&!pinch) cvMove(touchEv(e.touches[0],e));
+},{passive:false});
+const touchEnd=e=>{ if(e.touches.length<2&&pinch){ if(!e.touches.length) pinch=null; return; } if(!e.touches.length) cvUp({button:0}); };
+cv.addEventListener('touchend',touchEnd); cv.addEventListener('touchcancel',touchEnd);
 window.addEventListener('keydown',e=>{
   const inField=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const dlgOpen=MASKS.some(id=>!document.getElementById(id).classList.contains('hide'));
@@ -3518,11 +3652,8 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){
-    const k=e.key.toLowerCase();
-    if(k==='a') setMode('arrange');
-    if(k==='t') setMode('layout');
-    if(k==='p') setMode('power');
-    if(k==='d') setMode('data');
+    const k=e.key.toLowerCase(), m={a:'arrange',t:'layout',p:'power',d:'data'}[k];
+    if(m&&canMap()) setMode(m);                    /* same rule as the mode switch itself */
     if(k==='f') fitView();
   }
   if(e.key==='Escape'){
@@ -3599,6 +3730,7 @@ function delUnit(id){
   const fallback=U.find(x=>x!==u);
   S.screens.forEach(x=>{ if(x.procRef===id) x.procRef=fallback.id; });
   S.procs=U.filter(x=>x.id!==id);
+  S.procs.forEach(x=>{ if(x.bkUnit===id) x.bkUnit=''; });   /* nothing left to mirror onto */
   syncForm(); renderSlots(); renderSide(); redraw(); save();
 }
 function renameUnit(id,v){
@@ -3689,8 +3821,8 @@ function setMode(m){
   const hints={
     arrange:'Drag screens to position them. Hold Alt to place freely.',
     layout:'Click tiles to switch them off for cutouts.',
-    power:'Pick a circuit, then drag across tiles in order. Right-drag to erase. Keys 1–9 and 0 pick C1–C10; hold Shift for C11–C20.',
-    data:'Pick a port, then drag across tiles in order. Right-drag to erase. Keys 1–9 and 0 pick P1–P10; hold Shift for P11–P20.'};
+    power:'Pick a circuit, then drag across tiles in the order they are cabled. Right-drag to erase. Number keys pick a circuit.',
+    data:'Pick a port, then drag across tiles in the order they are cabled. Right-drag to erase. Number keys pick a port.'};
   document.getElementById('modeHint').textContent=hints[m];
   if(m==='layout') setTileTool(tileTool);
   document.getElementById('helper').textContent='⌘/Ctrl + scroll to zoom · double-click a screen to focus';
@@ -3711,8 +3843,7 @@ function keyPick(i){
       +`<span class="kt-sub">${n?n+' tile'+(n===1?'':'s'):'empty'}</span>`;
     t.className='on';
   } else {
-    t.innerHTML=`<b>${escp((mode==='data'?'P':'C')+(i+1))}</b><span class="kt-sub">${escp(document.getElementById('status').textContent||'not available')}</span>`;
-    t.className='on bad';
+    t.className=''; return;                       /* the message already says why */
   }
   clearTimeout(keyPick._t); keyPick._t=setTimeout(()=>t.className='',1100);
 }
@@ -3754,7 +3885,6 @@ function autoChain(){
   pushUndo(mode==='power'?'auto-build circuits':'auto-build data runs');
   const s=sc();
   const dir=document.getElementById('aoDir').value;
-  const len=Math.max(1,+document.getElementById('aoLen').value||8);
   if(mode==='data') return autoData(s);
   const rows=[...Array(s.rows).keys()], cols=[...Array(s.cols).keys()], rb=[...rows].reverse();
   const seq=[];
@@ -3765,10 +3895,16 @@ function autoChain(){
   const u=unitOf(s);
   const avail=list.map((ch,i)=>({ch,i}))
     .filter(x=>!(mode==='data'&&(isBackupRun(s,x.ch)||portOwner(u,x.i,s))));
+  /* blank box: as many tiles as the breaker carries, shared out evenly so no circuit runs hotter than the rest */
+  const typed=Math.floor(+document.getElementById('aoLen').value)||0, max=tilesPerCircuit(s);
+  const need=Math.ceil(seq.length/(typed||max||8));
+  const len=typed||Math.ceil(seq.length/Math.max(1,need));
   let n=0;
   for(let i=0;i<seq.length&&n<avail.length;i+=len,n++) avail[n].ch.tiles=seq.slice(i,i+len);
-  if(seq.length>len*avail.length) setStatus(`Needs ${Math.ceil(seq.length/len)} circuits but there are only ${avail.length} — raise tiles per chain`);
-  else setStatus(`${n} circuit${n===1?'':'s'}, up to ${len} tiles each`);
+  if(!seq.length) setStatus('No tiles to map');
+  else if(seq.length>len*avail.length) setStatus(`Needs ${need} circuits, only ${avail.length} available — ${seq.length-len*avail.length} tiles left without power. Use a bigger breaker or split the screen`,'bad');
+  else setStatus(`${n} circuit${n===1?'':'s'}, ${seq.length%len?'up to ':''}${len} tile${len===1?'':'s'} each`
+    +(typed&&max&&typed>max?` — over the breaker, which carries ${max}`:''),typed&&max&&typed>max?'bad':'ok');
   active[mode]=avail.length?avail[0].i:0;
   syncForm(); renderSlots(); redraw(); renderSide(); save();
 }
@@ -3853,6 +3989,11 @@ function autoData(s){
   active.data=avail.length?avail[0].i:0;
   syncForm(); renderSlots(); redraw(); renderSide(); save();
 }
+/* tiles one breaker carries on the project's power basis */
+function tilesPerCircuit(s){
+  const p=panelById(s.panelId), o=opt(), w=p?(o.useAvg?p.wavg:p.wmax):0;
+  return w>0?Math.max(1,Math.floor((o.breaker||20)*(o.derate?0.8:1)*(o.volts||120)/w)):0;
+}
 function tidyChains(){ S.screens.forEach(hardPrune); }
 function clearAllMapping(){
   if(needScreen()) return;
@@ -3871,6 +4012,7 @@ function clearChains(){ pushUndo('clear '+(mode==='power'?'circuits':'data runs'
 /* ========================= SCREENS ========================= */
 /* A project from the setup dialog starts with no screens. Its starting panel, processor and
    data feed live on the project, and every new screen picks them up. */
+const canMap=()=>!!(sc()&&panelById(sc().panelId));
 function needScreen(){ if(S.screens.length) return false; setStatus('Nothing here yet — add a screen first'); return true; }
 function startScreen(ns){
   const u=units()[0];
@@ -3906,11 +4048,33 @@ function dupScreen(){
   pushUndo('duplicate screen');
   const src=sc(), p=nextSpot();
   const copy=JSON.parse(JSON.stringify(src));
-  copy.id=uid('s'); copy.name=src.name+' copy'; copy.x=p.x; copy.y=p.y;
+  copy.id=uid('s'); copy.x=p.x; copy.y=p.y;
+  const base=src.name.replace(/ copy( \d+)?$/,''), has=n=>S.screens.some(x=>x.name===n);   /* "copy", "copy 2"… never "copy copy" */
+  let n=1; while(has(base+' copy'+(n>1?' '+n:''))) n++;
+  copy.name=base+' copy'+(n>1?' '+n:'');
+  const note=movePorts(copy);
   S.screens.push(copy);
   focusIdx=null; document.getElementById('focusBar').classList.add('hide');
   document.getElementById('focusBtn').classList.remove('on');
   selectScreen(S.screens.length-1); fitView(); save();
+  setStatus('Duplicated as '+copy.name+note);
+}
+/* a copy can't sit on its source's ports: shift its data runs to the processor's next free
+   ports, keeping backup pairs, or clear them when the processor has none left */
+function movePorts(sn){
+  const u=unitOf(sn), usedIdx=sn.runs.map((r,i)=>runInUse(sn,r)?i:-1).filter(i=>i>=0);
+  if(!usedIdx.length) return '';
+  const free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  const fresh=makeSlots('data');
+  if(free.length<usedIdx.length){
+    sn.runs=fresh; sn.backup.pairs={};
+    return ' · data runs cleared, '+unitLabel(u)+' has no free ports left — move it to another processor';
+  }
+  const map={};
+  usedIdx.forEach((i,k)=>{ fresh[free[k]].tiles=sn.runs[i].tiles; map[sn.runs[i].id]=fresh[free[k]].id; });
+  const pairs={}; Object.entries(sn.backup.pairs||{}).forEach(([a,b])=>{ if(map[a]&&map[b]) pairs[map[a]]=map[b]; });
+  sn.runs=fresh; sn.backup.pairs=pairs;
+  return ` · data runs moved to ports ${free[0]+1}–${free[usedIdx.length-1]+1}`;
 }
 function delScreen(){
   if(needScreen()) return;
@@ -3954,7 +4118,7 @@ function closeScreenMenu(){ const m=document.getElementById('ctxMenu'); if(m) m.
 function ctxDelete(i){
   const name=(S.screens[i].name||'Screen').trim();
   selectScreen(i); delScreen();
-  setStatus(`Deleted ${name} · ⌘Z to undo`);
+  setStatus(`Deleted ${name} · ${MODK}Z to undo`);
 }
 document.addEventListener('mousedown',e=>{
   if(e.target.closest('#ctxMenu')||!document.getElementById('ctxMenu')) return;
@@ -3962,6 +4126,25 @@ document.addEventListener('mousedown',e=>{
 },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeScreenMenu(); });
 window.addEventListener('blur',closeScreenMenu);
+/* ---- side panels: the details panel tucks away, and both float over the canvas when the window is narrow ---- */
+const NARROW=1180, TIGHT=900;
+let wasW=innerWidth;
+function setPanel(k,on){
+  document.body.classList.toggle(k,on);
+  const b=document.getElementById(k==='insp'?'inspBtn':'ctlBtn'); if(b) b.classList.toggle('on',on);
+  requestAnimationFrame(segSync);
+}
+function togglePanel(k){
+  const on=!document.body.classList.contains(k); setPanel(k,on);
+  if(k==='insp'&&innerWidth>=NARROW) try{ localStorage.setItem('wm.insp',on?'1':'0'); }catch(e){}
+}
+function fitPanels(first){
+  const w=innerWidth; let keep='1'; try{ keep=localStorage.getItem('wm.insp')||'1'; }catch(e){}
+  if(first===true||(w<NARROW)!==(wasW<NARROW)) setPanel('insp',w>=NARROW&&keep==='1');
+  if(first===true||(w<TIGHT)!==(wasW<TIGHT)) setPanel('ctl',w>=TIGHT);
+  wasW=w;
+}
+window.addEventListener('resize',fitPanels); fitPanels(true);
 function renderTabs(){
   document.getElementById('tabs').innerHTML=
     S.screens.map((s,i)=>`<div class="tab ${i===cur?'on':''}" title="${escp(s.name)}" onclick="selectScreen(${i})" ondblclick="enterFocus(${i})"
@@ -4005,13 +4188,12 @@ function renderSlots(){
     const n=LT(s,ch).length, hidden=ch.tiles.length-n, bk=mode==='data'&&isBackupRun(s,ch);
     const owner=mode==='data'?portOwner(unitOf(s),i,s):null;
     if(owner) return `<div class="slot taken" title="Port ${i+1} is already used on ${escp(owner.name)}">
-      ${escp(ch.name)}<span class="n">${escp(owner.name.slice(0,4))}</span>
-      <span class="bar" style="background:#3d4859"></span></div>`;
+      ${escp(ch.name)}</div>`;
     const cap=mode==='data'?(unitProc(unitOf(s)).ports||0):0;
     const beyond=cap&&i>=cap;
     return `<div class="slot ${n?'used':''} ${active[mode]===i?'on':''} ${beyond?'beyond':''}" style="${bk?'opacity:.6;border-style:dashed':''}"
       onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?' — beyond this processor\u2019s port count':''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
-      ${escp(ch.name)}${bk?'<span class="n">bk</span>':(n?`<span class="n">${n}</span>`:'')}
+      ${escp(ch.name)}${bk?'<span class="n">bk</span>':''}
       <span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span></div>`;
   }).join('');
 }
@@ -4038,7 +4220,9 @@ function renderSide(){
       <div class="trk"><div class="fil" style="width:${Math.min(100,k.pct)}%;background:${col}"></div></div>
       <div class="ft"><span>${LT(s,ch).length} tiles · ${escp(portShort(s,ch))}</span><span>${over?'OVER':escp(pr.pt||'')}</span></div></div>`;
   }).join(''):'<div class="empty">No data runs assigned yet.</div>';
-  const ptot=procCap(pr), cap=ptot?t.px/ptot*100:0;
+  /* the processor's load counts every screen it feeds, not only this one */
+  const ptot=procCap(pr), mates=S.screens.filter(x=>unitOf(x)===unitOf(s));
+  const cap=ptot?mates.reduce((n,x)=>n+totals(x).px,0)/ptot*100:0;
   document.getElementById('totals').innerHTML=`
     <div class="row"><span>Resolution</span><span class="v">${t.resW} × ${t.resH}</span></div>
     <div class="row"><span>Per panel</span><span class="v">${(()=>{ const pn=panelById(s.panelId); return pn?`${pn.pw} × ${pn.ph} px`:'—'; })()}</span></div>
@@ -4049,8 +4233,8 @@ function renderSide(){
     <div class="row"><span>Best view from</span><span class="v">${ftR(viewDist(s).best)}</span></div>`:''}
     <div class="row"><span>Tiles</span><span class="v">${t.tiles}</span></div>
     <div class="row"><span>Weight</span><span class="v">${t.lb?lbFmt(t.lb):'—'}</span></div>
-    <div class="row"><span>Processor use</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
     <div class="row"><span>Processor</span><span class="v">${escp(unitLabel(unitOf(s)))}</span></div>
+    <div class="row"><span>Processor load${mates.length>1?' · '+mates.length+' screens':''}</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
     <div class="row"><span>Ports used</span><span class="v ${unitLoad(unitOf(s)).over?'w':''}">${unitLoad(unitOf(s)).used} / ${unitLoad(unitOf(s)).ports||'—'}</span></div>
     <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+bitDepth()+'-bit':'—'}</span></div>
     <div class="row"><span>Load max / avg</span><span class="v">${(t.wMax/1000).toFixed(2)} / ${(t.wAvg/1000).toFixed(2)} kW</span></div>
@@ -4068,9 +4252,8 @@ function renderSide(){
 function syncForm(){
   const s=sc()||startScreen(blankScreen(1)), p=panelById(s.panelId), o=opt();   /* no screens: show what the next one gets */
   const prU=procOf(s), pr=prU.id==='none'?null:prU;
-  const canMap=!!p;
-  document.getElementById('modeSeg').style.opacity=canMap?'1':'.45';
-  document.getElementById('modeSeg').style.pointerEvents=canMap?'':'none';
+  document.getElementById('modeSeg').style.opacity=canMap()?'1':'.45';
+  document.getElementById('modeSeg').style.pointerEvents=canMap()?'':'none';
   document.getElementById('projName').value=S.name;
   document.getElementById('projVenue').value=S.venue||'';
   document.getElementById('scName').value=s.name;
@@ -4083,9 +4266,12 @@ function syncForm(){
   document.getElementById('aoDirWrap').style.display=mode==='data'?'none':'';
   /* data runs always fill their port, so the length box is for power only */
   document.getElementById('aoLenWrap').style.display=mode==='data'?'none':'';
-  const an=document.getElementById('aoNote'), tp=p?tilesPerPort(s):0;
-  an.style.display=mode==='data'&&tp?'':'none';
-  an.textContent=tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${bitDepth()}-bit${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'';
+  const an=document.getElementById('aoNote'), tp=p?tilesPerPort(s):0, tc=p?tilesPerCircuit(s):0;
+  an.style.display=(mode==='data'?tp:mode==='power'&&tc)?'':'none';
+  an.textContent=mode==='power'
+    ? (tc?`A ${o.breaker} A circuit at ${o.volts} V carries up to ${tc} tile${tc===1?'':'s'} (${o.useAvg?'average':'max'} watts${o.derate?', 80% derate':''})`:'')
+    : (tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${bitDepth()}-bit${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'');
+  document.getElementById('aoLen').placeholder=tc?'Auto · '+tc:'Auto';
   const pk=document.getElementById('panelPick');
   pk.innerHTML=p
     ? `<span class="t">${escp(p.brand+' '+p.model)}</span><span class="s">${p.pitch} mm · ${p.pw}×${p.ph} px · ${p.lb||'?'} lb</span>`
@@ -4435,8 +4621,8 @@ function renderBackup(){
     A port used as a backup can’t also carry its own tiles.</div>`+
     primaries.map(ch=>{
       const cn=bkDraft.pairs[ch.id]||'';
-      const opts=s.runs.map(r=>{
-        if(r.id===ch.id) return '';
+      const opts=s.runs.map((r,i)=>{
+        if(r.id===ch.id||portOwner(unitOf(s),i,s)) return '';   /* another screen already owns that port */
         if(LT(s,r).length&&r.id!==cn) return '';
         if(taken.includes(r.id)&&r.id!==cn) return '';
         if(bkDraft.pairs[r.id]) return '';
@@ -5957,7 +6143,7 @@ function ptUI(){
     :s?`CUBE Plus · ${s.width} mm ${s.tape||s.type} tape`:'CUBE Plus · not checked yet';
   const fix=g('ptFix'); if(fix) fix.style.display=blocked?'':'none';
   const chk=g('ptChk'); if(chk) chk.style.display=blocked?'none':'';
-  const dot=document.querySelector('.ptbar .ptdot'); if(dot) dot.style.background=(blocked||!ptSupported())?'var(--warn)':'';
+  const dot=document.querySelector('.ptbar .ptdot'); if(dot) dot.style.background=(blocked||!ptSupported())?'var(--warn)':s?'':'var(--tx3)';   /* green only once the printer has answered */
   if(blocked&&!g('ptMsg').textContent) g('ptMsg').textContent=PT_BLOCKED_MSG;
   const busy=ptBusy;
   g('ptGo').disabled=busy||!ptSupported(); g('ptTest').disabled=busy||!ptSupported();
@@ -6182,7 +6368,7 @@ function pmFix(kind,id){
   if(r.moved) bits.push(`moved ${r.moved} run${r.moved===1?'':'s'} to free ports`);
   pmLastFix=bits.length?{at,text:bits.join(', ')}:null;
   pmSync();
-  setStatus(bits.length?'Fixed: '+bits.join(', ')+' · ⌘Z to undo':'Nothing needed changing');
+  setStatus(bits.length?'Fixed: '+bits.join(', ')+' · '+MODK+'Z to undo':'Nothing needed changing');
 }
 /* the fix just applied, offered back until anything else changes */
 let pmLastFix=null;
@@ -7100,16 +7286,26 @@ function xlsxExport(){
 const IDX='wm:index', PKEY=id=>'wm:p:'+id, CURKEY='wm:current', LEGACY='wallmap';
 let projId=null, projIndex=[];
 const QUIET=/^(Saving…|Saved|Ready|Loading…|Saving\.\.\.)$/;
-function setStatus(t){
+/* the undo key as this machine shows it */
+const MODK=/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘':'Ctrl+';
+/* a failure, a nudge about what to do first, or (anything else) a confirmation */
+const ST_BAD=/fail|error|cannot|can't|could not|couldn|blocked|refused|in use|unavailable|not valid|no printer|stopped|^needs |only \d+ free|more than a port|not be loaded/i;
+const ST_INFO=/^nothing|first$|^choose|^pick|^keep at least|^no tiles|^no screens|have no joint|is a backup port|need chrome|^working offline|^reading|^syncing|data runs cleared/i;
+function setStatus(t,kind){
   const el=document.getElementById('status'); if(!el) return;
   el.textContent=t; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   if(QUIET.test(String(t))||performance.now()<2500) return;    /* stay quiet while the app is starting */
   let x=document.getElementById('toast');
   if(!x){ x=document.createElement('div'); x.id='toast'; document.body.appendChild(x); }
-  const bad=/fail|error|not |cannot|can't|couldn|over |blocked|refused|in use|nothing|no printer|stopped/i.test(t);
-  x.className=bad?'bad':''; x.innerHTML=`<i>${bad?'!':'✓'}</i><span>${escp(String(t))}</span>`;
+  const k=kind||(ST_BAD.test(t)?'bad':ST_INFO.test(t)?'info':'ok'), bad=k==='bad';
+  x.className=k==='ok'?'':k; x.innerHTML=`<i>${bad?'!':k==='info'?'i':'✓'}</i><span>${escp(String(t))}</span>`;
+  /* over the canvas, clear of the title; over a dialog it sits at the top of the window */
+  const st=document.getElementById('stage'), r=st&&st.getBoundingClientRect();
+  const dlg=document.querySelector('.mask:not(.hide)')||(typeof pmOpen!=='undefined'&&pmOpen);
+  if(r&&r.width&&!dlg){ x.style.left=(r.left+r.width/2)+'px'; x.style.top=(r.top+14)+'px'; x.style.maxWidth=Math.max(220,r.width-28)+'px'; }
+  else { x.style.left=x.style.top=x.style.maxWidth=''; }
   requestAnimationFrame(()=>x.classList.add('on'));
-  clearTimeout(setStatus._t); setStatus._t=setTimeout(()=>x.classList.remove('on'),bad?4200:2600);
+  clearTimeout(setStatus._t); setStatus._t=setTimeout(()=>x.classList.remove('on'),k==='ok'?Math.max(2600,String(t).length*55):4600);
 }
 
 function rawTiles(d){
@@ -7135,10 +7331,23 @@ function touchIndex(){
   projIndex.sort((a,b)=>b.updated-a.updated);
 }
 let tmr=null, pushTmr=null;
+/* write a pending autosave now, before the open project changes under it */
+async function flushSave(){
+  if(!tmr||!projId) return;
+  clearTimeout(tmr); tmr=null;
+  await sSet(PKEY(projId),S); touchIndex(); await sSet(IDX,projIndex);
+}
+function resetView(){
+  cur=0; focusIdx=null; prevView=null; active={power:0,data:0};
+  undoStack.length=0; redoStack.length=0; updateUndoUI();
+  document.getElementById('focusBar').classList.add('hide');
+  document.getElementById('focusBtn').classList.remove('on');
+}
 function save(){
   if(!projId) return;
   setStatus('Saving…'); clearTimeout(tmr);
   tmr=setTimeout(async()=>{
+    tmr=null;
     try{
       await sSet(PKEY(projId),S);
       touchIndex();
@@ -7151,17 +7360,17 @@ function save(){
   },420);
 }
 async function openProject(id){
+  await flushSave();
   const d=await sGet(PKEY(id));
   if(!d||!Array.isArray(d.screens)){ setStatus('That project could not be loaded'); return; }
-  projId=id; S=d; normalize(); cur=0; focusIdx=null; active={power:0,data:0};
-  undoStack.length=0; redoStack.length=0; updateUndoUI();
-  document.getElementById('focusBar').classList.add('hide');
+  projId=id; S=d; normalize(); resetView();
   closeMask('pjModal');
   renderTabs(); setMode('layout'); renderSide(); fitView();
   setStatus('Opened '+(S.name||'project'));
   await sSet(CURKEY,id);
 }
 async function newProject(name,cfg){
+  await flushSave();
   S=blankProject();
   if(name) S.name=name;
   if(cfg){                                      /* from the setup dialog: settings only, screens come later */
@@ -7170,9 +7379,7 @@ async function newProject(name,cfg){
     if(cfg.custom) S.customPanels.push(cfg.custom);
     S.defPanel=cfg.panelId; S.defFeed=cfg.feed; addUnit(cfg.procId);
   }
-  projId=uid('p'); normalize(); cur=0; focusIdx=null; active={power:0,data:0};
-  undoStack.length=0; redoStack.length=0; updateUndoUI();
-  document.getElementById('focusBar').classList.add('hide');
+  projId=uid('p'); normalize(); resetView();
   touchIndex();
   closeMask('pjModal');
   renderTabs(); setMode('layout'); renderSide(); fitView(); renderProjects();
@@ -7310,13 +7517,13 @@ function renderBatch(light){
   batch.forEach(b=>{ per[b.unit]=(per[b.unit]||0)+1; });
   const bits=Object.entries(per).map(([id,n])=>{
     const u=units().find(x=>x.id===id);
-    return `${n} on ${u?unitLabel(u):'no processor'}`;
+    return `${escp(u?unitLabel(u):'No processor')} feeds ${n} of them`;
   });
   const noModel=Object.keys(per).map(id=>units().find(x=>x.id===id))
     .filter(u=>u&&unitProc(u).id==='none').map(u=>unitLabel(u));
   document.getElementById('btNote').innerHTML=
     (p?`${tiles} tiles · ${lbFmt(tiles*(p.lb||0))} · ${(tiles*p.wmax/1000).toFixed(1)} kW max`:`${tiles} tiles`)
-    +(bits.length?`<br>${bits.join(' · ')}`:'')
+    +(bits.length>1?`<br>${bits.join(' · ')}`:'')
     +(noModel.length?`<br><span style="color:var(--warn)">${noModel.join(' and ')} ${noModel.length===1?'has':'have'} no model yet — set one in the sidebar to get port limits</span>`:'');
   const bulk=document.getElementById('btBulk');
   if(bulk) bulk.innerHTML='<option value="">Set every row to…</option>'+unitOpts('');
@@ -7337,7 +7544,10 @@ function batchCreate(){
   const g=id=>document.getElementById(id);
   const panelId=g('btPanel').value, place=g('btPlace').value;
   const gapFt=Math.max(0,+g('btGap').value||0);
+  const fresh=units().filter(u=>batchUnits.includes(u.id));          /* undo takes the processors made here with it */
+  S.procs=units().filter(u=>!fresh.includes(u));
   pushUndo('add '+batch.length+' screen'+(batch.length===1?'':'s'));
+  S.procs.push(...fresh);
   const gapW=gapFt*304.8*MM;
   const made=[], names=batch.map((b,i)=>b.name.trim()||batchName(i));   /* named before any are added */
   batch.forEach((b,i)=>{
@@ -7535,13 +7745,11 @@ function importJSON(f){
         if(inp) inp.value=''; return;
       }
       /* load it straight in, so a storage hiccup cannot lose the import */
-      pushUndo('import project');
-      const nid=uid('p');
-      S=d; projId=nid;
-      normalize();
-      cur=0; focusIdx=null; active={power:0,data:0};
-      undoStack.length=0; redoStack.length=0; updateUndoUI();
-      document.getElementById('focusBar').classList.add('hide');
+      await flushSave();
+      const nid=uid('p'), was=[S,projId];
+      try{ S=d; projId=nid; normalize(); }
+      catch(e){ S=was[0]; projId=was[1]; normalize(); throw e; }    /* a broken file leaves the open project alone */
+      resetView();
       closeMask('pjModal');
       renderTabs(); setMode('layout'); renderSide(); fitView();
       const meta={id:nid,name:S.name||f.name.replace(/\.json$/i,'')||'Imported project',
@@ -7706,6 +7914,13 @@ new MutationObserver(m=>{ if(m.some(r=>r.target.closest&&(r.target.closest('.seg
   requestAnimationFrame(segSync); })
   .observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 window.addEventListener('resize',()=>requestAnimationFrame(segSync));
+/* a message shown over the canvas steps aside when a dialog opens on top of it */
+new MutationObserver(m=>{ const t=document.getElementById('toast');
+  if(t&&t.style.left&&m.some(r=>r.target.classList.contains('mask')&&!r.target.classList.contains('hide'))) t.classList.remove('on'); })
+  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+/* a sidebar that gains a scrollbar or reflows moves the buttons without any class changing */
+if(window.ResizeObserver){ const ro=new ResizeObserver(()=>requestAnimationFrame(segSync));
+  document.querySelectorAll('.seg').forEach(g=>ro.observe(g)); }
 
 /* ========================= INIT ========================= */
 (async function(){

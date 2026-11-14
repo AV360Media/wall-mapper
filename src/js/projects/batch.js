@@ -78,13 +78,13 @@ function renderBatch(light){
   batch.forEach(b=>{ per[b.unit]=(per[b.unit]||0)+1; });
   const bits=Object.entries(per).map(([id,n])=>{
     const u=units().find(x=>x.id===id);
-    return `${n} on ${u?unitLabel(u):'no processor'}`;
+    return `${escp(u?unitLabel(u):'No processor')} feeds ${n} of them`;
   });
   const noModel=Object.keys(per).map(id=>units().find(x=>x.id===id))
     .filter(u=>u&&unitProc(u).id==='none').map(u=>unitLabel(u));
   document.getElementById('btNote').innerHTML=
     (p?`${tiles} tiles · ${lbFmt(tiles*(p.lb||0))} · ${(tiles*p.wmax/1000).toFixed(1)} kW max`:`${tiles} tiles`)
-    +(bits.length?`<br>${bits.join(' · ')}`:'')
+    +(bits.length>1?`<br>${bits.join(' · ')}`:'')
     +(noModel.length?`<br><span style="color:var(--warn)">${noModel.join(' and ')} ${noModel.length===1?'has':'have'} no model yet — set one in the sidebar to get port limits</span>`:'');
   const bulk=document.getElementById('btBulk');
   if(bulk) bulk.innerHTML='<option value="">Set every row to…</option>'+unitOpts('');
@@ -105,7 +105,10 @@ function batchCreate(){
   const g=id=>document.getElementById(id);
   const panelId=g('btPanel').value, place=g('btPlace').value;
   const gapFt=Math.max(0,+g('btGap').value||0);
+  const fresh=units().filter(u=>batchUnits.includes(u.id));          /* undo takes the processors made here with it */
+  S.procs=units().filter(u=>!fresh.includes(u));
   pushUndo('add '+batch.length+' screen'+(batch.length===1?'':'s'));
+  S.procs.push(...fresh);
   const gapW=gapFt*304.8*MM;
   const made=[], names=batch.map((b,i)=>b.name.trim()||batchName(i));   /* named before any are added */
   batch.forEach((b,i)=>{

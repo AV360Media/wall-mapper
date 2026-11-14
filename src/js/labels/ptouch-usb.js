@@ -256,7 +256,7 @@ function ptUI(){
     :s?`CUBE Plus · ${s.width} mm ${s.tape||s.type} tape`:'CUBE Plus · not checked yet';
   const fix=g('ptFix'); if(fix) fix.style.display=blocked?'':'none';
   const chk=g('ptChk'); if(chk) chk.style.display=blocked?'none':'';
-  const dot=document.querySelector('.ptbar .ptdot'); if(dot) dot.style.background=(blocked||!ptSupported())?'var(--warn)':'';
+  const dot=document.querySelector('.ptbar .ptdot'); if(dot) dot.style.background=(blocked||!ptSupported())?'var(--warn)':s?'':'var(--tx3)';   /* green only once the printer has answered */
   if(blocked&&!g('ptMsg').textContent) g('ptMsg').textContent=PT_BLOCKED_MSG;
   const busy=ptBusy;
   g('ptGo').disabled=busy||!ptSupported(); g('ptTest').disabled=busy||!ptSupported();

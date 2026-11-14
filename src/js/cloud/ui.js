@@ -156,13 +156,11 @@ function importJSON(f){
         if(inp) inp.value=''; return;
       }
       /* load it straight in, so a storage hiccup cannot lose the import */
-      pushUndo('import project');
-      const nid=uid('p');
-      S=d; projId=nid;
-      normalize();
-      cur=0; focusIdx=null; active={power:0,data:0};
-      undoStack.length=0; redoStack.length=0; updateUndoUI();
-      document.getElementById('focusBar').classList.add('hide');
+      await flushSave();
+      const nid=uid('p'), was=[S,projId];
+      try{ S=d; projId=nid; normalize(); }
+      catch(e){ S=was[0]; projId=was[1]; normalize(); throw e; }    /* a broken file leaves the open project alone */
+      resetView();
       closeMask('pjModal');
       renderTabs(); setMode('layout'); renderSide(); fitView();
       const meta={id:nid,name:S.name||f.name.replace(/\.json$/i,'')||'Imported project',

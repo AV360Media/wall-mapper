@@ -165,9 +165,14 @@ function normalize(){
   if(!S.opt.showPower&&!S.opt.showData) S.opt.showPower=true;
   let nx=0;
   if(PANEL_MOVED[S.defPanel]) S.defPanel=PANEL_MOVED[S.defPanel];
+  S.screens=(S.screens||[]).filter(s=>s&&typeof s==='object');
+  S.name=String(S.name||'Untitled Project');
+  if(!Array.isArray(S.customPanels)) S.customPanels=[];
   S.screens.forEach(s=>{
     if(PANEL_MOVED[s.panelId]) s.panelId=PANEL_MOVED[s.panelId];
-    s.off=s.off||[];
+    s.off=Array.isArray(s.off)?s.off:[];
+    s.rows=Math.max(1,Math.min(200,Math.floor(+s.rows)||4)); s.cols=Math.max(1,Math.min(200,Math.floor(+s.cols)||8));
+    s.id=s.id||uid('s'); s.name=String(s.name==null?'Screen':s.name);
     ['volts','breaker','derate','useAvg','rear','showPower','showData','detail'].forEach(f=>{ if(s[f]!==undefined) delete s[f]; });
     ['circuits','runs'].forEach(f=>{
       const kind=f==='circuits'?'power':'data', fresh=makeSlots(kind), old=s[f]||[];

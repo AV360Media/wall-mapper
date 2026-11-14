@@ -602,3 +602,84 @@ aside.r #rsPower h4,aside.r #rsData h4{margin-top:24px}
 .ex-thumbs canvas:hover{outline-color:var(--line2)}
 .ex-thumbs canvas.on{outline-color:var(--ac)}
 @media (max-width:1000px){.ex-wrap{grid-template-columns:1fr}.ex-prev{position:static;height:460px}}
+
+/* =====================================================================
+   FIT · the layout follows the window, and the small things line up
+   ===================================================================== */
+/* side panels: tucked away with their toggles, floating over the canvas when there is no room beside it */
+body:not(.insp) aside.r,body:not(.ctl) aside.l{display:none}
+#ctlBtn{display:none;flex-shrink:0}
+.hgroup .btn.ico.on,#ctlBtn.on{color:var(--tx);background:var(--hover)}
+aside{overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:1179px){
+  aside.r{position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:var(--shadow-lg);animation:none;max-width:calc(100% - 24px)}
+  .tabtools .btn.sm:not(.ico){font-size:0;gap:0;padding:8px}
+  .tabtools .btn.sm:not(.ico) svg{width:16px;height:16px;opacity:1}
+}
+@media (max-width:899px){
+  #ctlBtn{display:inline-flex}
+  aside.l{position:absolute;left:0;top:0;bottom:0;z-index:31;box-shadow:var(--shadow-lg);animation:none;max-width:calc(100% - 24px)}
+  .rail{width:64px;padding:14px 7px 12px}
+  .shell{padding:12px 10px 10px 0;gap:10px}
+  #projName{font-size:20px!important}
+  .eyebrow b{display:none}
+}
+@media (max-width:560px){
+  .rail{width:56px;padding:12px 5px 10px}
+  .rail-logo{width:34px;height:34px}
+  .seg.vert button span{display:none}
+  .seg.vert button{padding:11px 0}
+  .rail-btn,.thm{width:40px;height:40px}
+  #projVenue{display:none}
+  #exMenu>.btn.pri{font-size:0;gap:0;padding:9px 11px}
+  #exMenu>.btn.pri .car{display:none}
+  .actions{gap:6px}
+  .modal{padding:20px 18px!important;border-radius:18px}
+  .modal.form .acts,.modal.wide .acts{margin:14px -18px -20px;padding:12px 18px 18px}
+  .lbgrid{grid-template-columns:1fr 1fr!important}
+}
+/* canvas overlays keep out of each other's way */
+#stage{container-type:inline-size}
+body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
+#cv{touch-action:none}
+.helper{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 300px);opacity:1}
+@container (max-width:620px){.helper{display:none}}
+@container (max-width:330px){.zoombar .pct{display:none} #focusBar span{display:none} #focusBar{padding:5px}}
+#keyToast{top:64px}
+#toast{transition:transform .6s var(--spring),opacity .25s;text-align:left;line-height:1.4;border-radius:22px}
+#toast i{flex-shrink:0}
+#toast.info i{background:var(--tx3)}
+
+/* port and circuit chips: the name, its colour, nothing fighting for the corner */
+.slot{height:34px;cursor:pointer;user-select:none}
+.slot .bar{bottom:4px}
+.slot .n{top:3px;right:5px;font-size:8px;opacity:.6;color:#c084fc}
+.slot:not(.used):not(.on){color:var(--tx3);background:transparent}
+.slot:not(.used):not(.on):hover{background:var(--hover);color:var(--tx)}
+.slot.taken,.slot.taken:hover{opacity:.38;cursor:not-allowed;color:var(--tx3);border-style:solid;
+  background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line2) 5px 6px)}
+.slot.beyond:not(.on){opacity:.45}
+#aoNote{margin:0 0 10px!important}
+#bkNote:empty,#lkNote:empty,#scGeo:empty,.warn:empty,#ptMsg:empty,#btNote:empty{display:none}
+#bkNote{margin-top:8px}
+#ptMsg{margin-top:8px}
+
+/* settings: the tabs stay put and the pane under them is plainly a scrolling area */
+.modal.st{max-height:min(88vh,860px)}
+.stbody{margin:0 -28px;padding:18px 28px 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:300px}
+.modal.st .stabs{margin-bottom:16px}
+.modal.st>.acts{margin-top:16px}
+.stpane .grp{margin:18px 0 10px}
+.stpane .stlead+.grp{margin-top:4px}
+.stlead{font-size:12px;color:var(--tx2);margin:0 0 16px}
+.spec textarea{font-family:var(--sans)}
+.ex-nav .btn{width:34px;height:32px}
+.bt-row .x,.u-x{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;transition:background .15s,color .15s}
+.bt-row .x:hover,.u-x:hover{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.empty{font-size:12px;padding:6px 0}
+/* keyboard users see where they are */
+.btn:focus-visible,.slot:focus-visible,.tab:focus-visible,.rail-btn:focus-visible,.seg button:focus-visible,.picker:focus-visible,.item:focus-visible,
+.zoombar button:focus-visible,.stabs button:focus-visible,.menu-pop button:focus-visible{outline:none;box-shadow:var(--ring),0 0 0 1px var(--ac)}
+.stabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.stabs button{flex-shrink:0}
+.testtag{white-space:nowrap}

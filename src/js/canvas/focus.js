@@ -1,5 +1,6 @@
 /* ========================= FOCUS ========================= */
 function enterFocus(i){
+  if(!S.screens[i]){ needScreen(); return; }
   focusIdx=i; cur=i;
   if(!prevView) prevView={...view};
   document.getElementById('focusBar').classList.remove('hide');

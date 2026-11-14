@@ -3,14 +3,16 @@ function toWorld(e){
   const r=cv.getBoundingClientRect();
   return {x:(e.clientX-r.left-view.x)/view.k,y:(e.clientY-r.top-view.y)/view.k};
 }
-cv.addEventListener('dblclick',e=>{
+function cvDbl(e){
   e.preventDefault();
   const w=toWorld(e), h=pickScreen(w.x,w.y);
   if(h) enterFocus(h.i); else exitFocus();
-});
+}
+cv.addEventListener('dblclick',cvDbl);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 let ctxPress=null;
-cv.addEventListener('mousedown',e=>{
+cv.addEventListener('mousedown',cvDown);
+function cvDown(e){
   if(e.button===0&&document.querySelector('.menu.open')){ closeMenus(); return; }   /* first click just dismisses an open menu */
   ctxPress=e.button===2&&!spaceDown?{x:e.clientX,y:e.clientY}:null;
   if(e.button===2&&!spaceDown&&(mode==='power'||mode==='data')){
@@ -43,8 +45,9 @@ cv.addEventListener('mousedown',e=>{
   const rm=e.shiftKey||e.altKey;
   pushUndo(mode==='power'?'power run':mode==='data'?'data run':'tile change');
   paint={rm,seen:new Set([t]),last:w,lt:t}; applyTile(t,rm);
-});
-window.addEventListener('mousemove',e=>{
+}
+window.addEventListener('mousemove',cvMove);
+function cvMove(e){
   if(panning){ view.x+=e.clientX-panning.x; view.y+=e.clientY-panning.y; panning={x:e.clientX,y:e.clientY}; redraw(); return; }
   if(moving){
     const s=sc();
@@ -56,7 +59,7 @@ window.addEventListener('mousemove',e=>{
   }
   if(!paint) return;
   paintTo(toWorld(e));
-});
+}
 /* a fast drag skips tiles between mouse events: walk the whole path and take every tile it crosses */
 function paintTo(w){
   const a=paint.last||w, b=sbox(sc()), step=Math.max(2,Math.min(b.tw,b.th)/5);
@@ -86,7 +89,8 @@ function bridge(h,from,to,x,y){
   const m=opts.sort((u,v)=>d(u)-d(v))[0];
   if(!paint.seen.has(m)){ paint.seen.add(m); applyTile(m,paint.rm); }
 }
-window.addEventListener('mouseup',e=>{
+window.addEventListener('mouseup',cvUp);
+function cvUp(e){
   /* a right click that didn't move opens the screen menu */
   if(e.button===2&&ctxPress&&Math.hypot(e.clientX-ctxPress.x,e.clientY-ctxPress.y)<5){
     const w=toWorld(e), h=pickScreen(w.x,w.y);
@@ -96,7 +100,32 @@ window.addEventListener('mouseup',e=>{
   if(moving){ dragGuides=[]; if(moving.moved) save(); redraw(); }
   paint=null; panning=null; moving=null;
   cv.classList.remove('panning'); cv.classList.remove('move'); cv.classList.remove('erasing');
-});
+}
+/* ---- touch screens: one finger works like the mouse, two fingers pan and pinch, double-tap focuses ---- */
+let pinch=null, tapAt=0, tapXY=null;
+const touchEv=(t,e)=>({button:0,clientX:t.clientX,clientY:t.clientY,shiftKey:false,altKey:false,preventDefault(){ e.preventDefault(); }});
+const pinchOf=e=>{ const a=e.touches[0], b=e.touches[1];
+  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}; };
+cv.addEventListener('touchstart',e=>{
+  e.preventDefault(); closeScreenMenu();
+  if(e.touches.length===2){ paint=null; moving=null; panning=null; dragGuides=[]; pinch=pinchOf(e); return; }
+  if(e.touches.length!==1) return;
+  const t=e.touches[0], now=Date.now();
+  if(now-tapAt<320&&tapXY&&Math.hypot(t.clientX-tapXY.x,t.clientY-tapXY.y)<28){ tapAt=0; cvDbl(touchEv(t,e)); return; }
+  tapAt=now; tapXY={x:t.clientX,y:t.clientY};
+  cvDown(touchEv(t,e));
+},{passive:false});
+cv.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===2&&pinch){
+    const p=pinchOf(e), r=cv.getBoundingClientRect();
+    view.x+=p.x-pinch.x; view.y+=p.y-pinch.y;
+    zoomAt(view.k*p.d/pinch.d,p.x-r.left,p.y-r.top); pinch=p; return;
+  }
+  if(e.touches.length===1&&!pinch) cvMove(touchEv(e.touches[0],e));
+},{passive:false});
+const touchEnd=e=>{ if(e.touches.length<2&&pinch){ if(!e.touches.length) pinch=null; return; } if(!e.touches.length) cvUp({button:0}); };
+cv.addEventListener('touchend',touchEnd); cv.addEventListener('touchcancel',touchEnd);
 window.addEventListener('keydown',e=>{
   const inField=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   const dlgOpen=MASKS.some(id=>!document.getElementById(id).classList.contains('hide'));
@@ -135,11 +164,8 @@ window.addEventListener('keydown',e=>{
     return;
   }
   if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){
-    const k=e.key.toLowerCase();
-    if(k==='a') setMode('arrange');
-    if(k==='t') setMode('layout');
-    if(k==='p') setMode('power');
-    if(k==='d') setMode('data');
+    const k=e.key.toLowerCase(), m={a:'arrange',t:'layout',p:'power',d:'data'}[k];
+    if(m&&canMap()) setMode(m);                    /* same rule as the mode switch itself */
     if(k==='f') fitView();
   }
   if(e.key==='Escape'){

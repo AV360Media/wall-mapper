@@ -59,8 +59,8 @@ function renderBackup(){
     A port used as a backup can’t also carry its own tiles.</div>`+
     primaries.map(ch=>{
       const cn=bkDraft.pairs[ch.id]||'';
-      const opts=s.runs.map(r=>{
-        if(r.id===ch.id) return '';
+      const opts=s.runs.map((r,i)=>{
+        if(r.id===ch.id||portOwner(unitOf(s),i,s)) return '';   /* another screen already owns that port */
         if(LT(s,r).length&&r.id!==cn) return '';
         if(taken.includes(r.id)&&r.id!==cn) return '';
         if(bkDraft.pairs[r.id]) return '';

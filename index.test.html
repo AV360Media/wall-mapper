@@ -2629,7 +2629,7 @@ function cableRows(){
       const k=circuitCalc(s,ch), L=runLenFt(s,ch);
       out.push({sid:s.id,screen:s.name,kind:'Power',id:ch.name,color:ch.color,
         from:`Distro · ${k.breaker}A ${k.volts}V`,to:`${s.name} ${tileRef(LT(s,ch)[0])}`,
-        tiles:LT(s,ch).length,load:`${k.w} W / ${k.amps.toFixed(1)} A`,
+        tiles:LT(s,ch).length,load:`${k.w} W / ${k.amps.toFixed(1)} A`,ref:tileRef(LT(s,ch)[0]),amp:k.amps.toFixed(1)+' A',over:k.pct>=100,
         est:Math.round(L),spec:stdLen(L)});
     });
     used(s,'data').forEach(ch=>{
@@ -2637,19 +2637,19 @@ function cableRows(){
       const k=runCalc(s,ch), L=runLenFt(s,ch), pr=procOf(s);
       out.push({sid:s.id,screen:s.name,kind:'Data',id:ch.name,color:ch.color,
         from:portLabel(s,ch),to:`${s.name} ${tileRef(LT(s,ch)[0])}`,
-        tiles:LT(s,ch).length,load:`${(k.px/1000).toFixed(0)}k px · ${pr.pt||'—'}`,
+        tiles:LT(s,ch).length,load:`${(k.px/1000).toFixed(0)}k px · ${pr.pt||'—'}`,ref:tileRef(LT(s,ch)[0]),
         est:Math.round(L),spec:stdLen(L)});
       const br=backupFor(s,ch);
       if(br) out.push({sid:s.id,screen:s.name,kind:'Backup',id:br.name,color:br.color,
         from:portLabel(s,br)||bkDeviceName(s),to:`${s.name} ${tileRef(LT(s,ch)[LT(s,ch).length-1])}`,
-        tiles:LT(s,ch).length,load:`backs up ${ch.name}`,est:Math.round(L),spec:stdLen(L)});
+        tiles:LT(s,ch).length,load:`backs up ${ch.name}`,ref:tileRef(LT(s,ch)[LT(s,ch).length-1]),est:Math.round(L),spec:stdLen(L)});
     });
     if(bkMode(s)==='device') used(s,'data').forEach(ch=>{
       if(isBackupRun(s,ch)||backupFor(s,ch)) return;
       const L=runLenFt(s,ch);
       out.push({sid:s.id,screen:s.name,kind:'Backup',id:ch.name+' bk',color:'#c084fc',
         from:bkDeviceName(s),to:`${s.name} ${tileRef(LT(s,ch)[LT(s,ch).length-1])}`,
-        tiles:LT(s,ch).length,load:`mirrors ${ch.name}`,est:Math.round(L),spec:stdLen(L)});
+        tiles:LT(s,ch).length,load:`mirrors ${ch.name}`,ref:tileRef(LT(s,ch)[LT(s,ch).length-1]),est:Math.round(L),spec:stdLen(L)});
     });
   });
   return out;
@@ -3197,85 +3197,161 @@ function drawLegend(ctx,s,b,sp,sd){
     if(gi<groups.length-1) y+=9;
   });
 }
-/* ---- summary sheet ---- */
-function drawSummary(ctx){
-  const W=1340, rows=[], o=opt();
-  S.screens.forEach(s=>{
-    const t=totals(s), p=panelById(s.panelId), pr=procOf(s);
-    rows.push({h:1,a:s.name,b:p?`${p.brand} ${p.model} · ${p.pitch}mm`:'no panel selected',
-      c:`${t.resW}×${t.resH} px`,d:t.wmm?`${ftIn(t.wmm)} × ${ftIn(t.hmm)}`:'—',
-      e:`${t.tiles} tiles · ${lbFmt(t.lb)} · ${(t.wMax/1000).toFixed(2)} kW max`,
-      f:pr.id==='none'?'—':(units().length>1?`${unitLabel(unitOf(s))} · ${pr.model}`:`${pr.brand} ${pr.model}`)});
-    used(s,'power').forEach(ch=>{const k=circuitCalc(s,ch);
-      rows.push({col:ch.color,a:'  '+ch.name,b:`${LT(s,ch).length} tiles`,c:`${k.w} W`,d:`${k.amps.toFixed(1)} A draw`,
-        e:`${k.breaker}A ${k.volts}V · usable ${k.cap.toFixed(1)}A`,f:k.pct>=100?'OVER CAPACITY':`${k.pct.toFixed(0)}% of circuit`,over:k.pct>=100});});
-    used(s,'data').forEach(ch=>{ if(isBackupRun(s,ch)) return; const k=runCalc(s,ch), br=backupFor(s,ch);
-      rows.push({col:ch.color,a:'  '+ch.name,b:`${LT(s,ch).length} tiles`,c:`${(k.px/1000).toFixed(0)}k px`,
-        d:k.cap?`${(k.cap/1000).toFixed(0)}k cap`:'—',
-        e:bkMode(s)==='device'?`backup: ${bkDeviceName(s)}`:(br?`backup: ${br.name}`:(pr.pt?`${pr.pt} port · ${bitDepth()}-bit`:'no processor')),
-        f:k.cap?`${k.pct.toFixed(0)}%`:'',over:k.pct>=100});});
-  });
-  const st=setTotalsCalc();
-  rows.push({h:1,a:'SET TOTAL',b:`${S.screens.length} screen${S.screens.length===1?'':'s'}`,c:`${(st.px/1e6).toFixed(2)} M px`,d:lbFmt(st.lb),
-    e:`${st.tiles} tiles · ${(st.wMax/1000).toFixed(2)} kW max / ${(st.wAvg/1000).toFixed(2)} kW avg`,
-    f:`${st.circ} circuits · ${st.runs} runs`});
-  const H=Math.max(520,120+rows.length*20+60);
-  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
-  fitTxt(ctx,`${titleShow()} — System Summary`,36,42,W-72,`600 27px ${FD}`,C.head);
+/* ---- summary and schedule sheets: drawn narrow so they print at a readable size ---- */
+const SHW=920, SHM=30;
+function sheetHead(ctx,name){
+  fitTxt(ctx,`${titleShow()} — ${name}`,SHM,40,SHW-SHM*2,`600 24px ${FD}`,C.head);
   const hb=[titleVenue(),titleDate()];
   if(XO&&XO.author) hb.push('Drawn by '+XO.author);
   if(XO&&XO.rev) hb.push('Dwg '+XO.rev);
-  fitTxt(ctx,hb.filter(Boolean).join('   ·   '),36,60,W-72,`500 10px ${FS}`,C.sub);
-  ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(36,74); ctx.lineTo(W-36,74); ctx.stroke();
-  const cols=[56,240,430,570,760,1090], hd=['Item','Detail','Resolution','Size','Rating','Device'];
-  const wid=cols.map((c,i)=>(i<cols.length-1?cols[i+1]:W-36)-c-12);
-  hd.forEach((t,i)=>capTxt(ctx,t,cols[i],94,7.5,C.faint));
-  let y=114, zi=0;
-  rows.forEach(r=>{
-    if(r.h){ zi=0; roundRect(ctx,36,y-14,W-72,22,7); ctx.fillStyle=C.band; ctx.fill();
-      fitTxt(ctx,r.a,44,y,wid[0],`700 11px ${FS}`,C.head); }
-    else { if(zi++%2){ roundRect(ctx,36,y-13,W-72,20,6); ctx.save(); ctx.globalAlpha=.5; ctx.fillStyle=C.band; ctx.fill(); ctx.restore(); }
-      if(r.col){ ctx.beginPath(); ctx.arc(45,y-3,3.5,0,Math.PI*2); ctx.fillStyle=ink(r.col); ctx.fill(); }
-      fitTxt(ctx,r.a,cols[0],y,wid[0],`500 10px ${FS}`,C.sub); }
-    [r.b,r.c,r.d,r.e,r.f].forEach((v,i)=>{ if(v==null) return;
-      fitTxt(ctx,String(v),cols[i+1],y,wid[i+1],`500 10px ${FS}`,
-        r.h?C.sub:(r.over&&i===4?C.bad:C.cell)); });
-    y+=20;
+  fitTxt(ctx,hb.filter(Boolean).join('   ·   '),SHM,58,SHW-SHM*2,`500 10.5px ${FS}`,C.sub);
+  ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(SHM,72); ctx.lineTo(SHW-SHM,72); ctx.stroke();
+  return 72;
+}
+/* a plain table: cols are {h,w,r} (w = share of the width, r = right aligned); a row is an array,
+   or {c:[…],b:1} for a bold total and {bad:[i…]} to flag cells. Returns the y below it */
+function sheetTable(ctx,x,y,w,title,cols,rows){
+  capTxt(ctx,title,x,y+10,8.5,C.sub); y+=22;
+  const tot=cols.reduce((n,c)=>n+c.w,0); let cx=x+10;
+  const X=cols.map(c=>{ const o={x:cx,w:c.w/tot*(w-20)-12,r:c.r}; cx+=c.w/tot*(w-20); return o; });
+  const put=(v,i,y0,font,col)=>fitTxt(ctx,String(v==null?'':v),X[i].r?X[i].x+X[i].w:X[i].x,y0,X[i].w,font,col,X[i].r?'right':'left');
+  cols.forEach((c,i)=>{ ctx.save(); ctx.textAlign=X[i].r?'right':'left'; capTxt(ctx,c.h,X[i].r?X[i].x+X[i].w:X[i].x,y+4,7,C.faint,X[i].r?'right':'left'); ctx.restore(); });
+  y+=10; ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.stroke();
+  rows.forEach((r,k)=>{
+    const c=r.c||r, bold=!!r.b; y+=22;
+    if(bold){ roundRect(ctx,x,y-15,w,22,6); ctx.fillStyle=C.band; ctx.fill(); }
+    else if(k){ ctx.save(); ctx.globalAlpha=.6; ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(x,y-15.5); ctx.lineTo(x+w,y-15.5); ctx.stroke(); ctx.restore(); }
+    c.forEach((v,i)=>put(v,i,y,`${bold||!i?600:500} 10.5px ${FS}`,(r.bad||[]).includes(i)?C.bad:(bold||!i?C.head:C.cell)));
   });
-  txt(ctx,`Circuit amps sized on ${o.useAvg?'average':'maximum'} panel draw${o.derate?' with 80% continuous derate':' at full breaker rating'}. Port capacity shown at ${bitDepth()}-bit${bitDepth()!==8?` (${Math.round(bitFactor()*100)}% of the published 8-bit figure)`:''}. Confirm against panel spec sheets and local code before energizing.`,
-      36,H-24,`500 9px ${FS}`,C.faint);
-  return {w:W,h:H};
+  return y+12;
+}
+function drawSummary(ctx){
+  const o=opt(), st=setTotalsCalc(), wt=wantWeight(), ld=wantLoad(), W=SHW, x=SHM, w=W-SHM*2;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,4000);
+  let y=sheetHead(ctx,'System Summary')+16;
+  /* the headline numbers */
+  const stats=[['Screens',String(S.screens.length)],['Tiles',st.tiles.toLocaleString()],['Pixels',(st.px/1e6).toFixed(2)+' M']];
+  if(wt) stats.push(['Weight',lbFmt(st.lb)]);
+  if(ld) stats.push(['Power, max',(st.wMax/1000).toFixed(1)+' kW',(st.wAvg/1000).toFixed(1)+' kW average']);
+  stats.push(['Circuits',String(st.circ)],['Data runs',String(st.runs)]);
+  const gap=10, bw=(w-gap*(stats.length-1))/stats.length;
+  stats.forEach((s,i)=>{ const bx=x+i*(bw+gap);
+    roundRect(ctx,bx,y,bw,58,9); ctx.fillStyle=C.band; ctx.fill();
+    capTxt(ctx,s[0],bx+12,y+18,7,C.faint);
+    fitTxt(ctx,s[1],bx+12,y+40,bw-24,`600 18px ${FD}`,C.head);
+    if(s[2]) fitTxt(ctx,s[2],bx+12,y+52,bw-24,`500 8px ${FS}`,C.sub); });
+  y+=58+26;
+  /* one line per screen */
+  const issues=[];
+  const sc0=[{h:'Screen',w:1.5},{h:'LED panel',w:1.9},{h:'Tiles',w:1.2},{h:'Resolution',w:1.2},{h:'Size',w:1.5}]
+    .concat(wt?[{h:'Weight',w:.9,r:1}]:[]).concat(ld?[{h:'Max power',w:.9,r:1}]:[]);
+  const sr=S.screens.map(s=>{ const t=totals(s), p=panelById(s.panelId);
+    if(!p) issues.push(`${s.name} has no LED panel chosen.`);
+    return [s.name,p?`${p.brand} ${p.model} · ${p.pitch} mm`:'not chosen',`${s.cols} × ${s.rows} · ${t.tiles}`,
+      p?`${t.resW} × ${t.resH}`:'—',t.wmm?`${ftIn(t.wmm)} × ${ftIn(t.hmm)}`:'—']
+      .concat(wt?[t.lb?lbFmt(t.lb):'—']:[]).concat(ld?[(t.wMax/1000).toFixed(1)+' kW']:[]); });
+  if(S.screens.length>1) sr.push({b:1,c:['Total','',String(st.tiles),(st.px/1e6).toFixed(2)+' M px','']
+    .concat(wt?[lbFmt(st.lb)]:[]).concat(ld?[(st.wMax/1000).toFixed(1)+' kW']:[])});
+  y=sheetTable(ctx,x,y,w,'Screens',sc0,sr)+14;
+  /* power and data sit side by side */
+  const hw=(w-24)/2;
+  const pr=S.screens.map(s=>{ const U=used(s,'power'), t=totals(s), K=U.map(ch=>circuitCalc(s,ch));
+    const n=U.map(ch=>LT(s,ch).length), peak=K.reduce((m,k)=>k.pct>m.pct?k:m,{pct:0,amps:0,cap:0}), over=K.filter(k=>k.pct>=100).length;
+    if(over) issues.push(`${s.name}: ${over} circuit${over===1?' is':'s are'} over the breaker.`);
+    if(t.noPwr&&U.length) issues.push(`${s.name}: ${t.noPwr} tile${t.noPwr===1?' has':'s have'} no power circuit.`);
+    return {c:[s.name,U.length||'—',n.length?(Math.min(...n)===Math.max(...n)?n[0]:`${Math.min(...n)}–${Math.max(...n)}`):'—',
+      U.length?`${peak.amps.toFixed(1)} of ${peak.cap.toFixed(1)} A`:'not mapped',U.length?Math.round(peak.pct)+'%':''],bad:over?[3,4]:[]}; });
+  const dr=S.screens.map(s=>{ const U=used(s,'data').filter(ch=>!isBackupRun(s,ch)), t=totals(s), K=U.map(ch=>runCalc(s,ch));
+    const n=U.map(ch=>LT(s,ch).length), peak=Math.max(0,...K.map(k=>k.pct)), over=K.filter(k=>k.pct>=100).length;
+    if(over) issues.push(`${s.name}: ${over} data run${over===1?' is':'s are'} over the port's pixel capacity.`);
+    if(t.noDat&&U.length) issues.push(`${s.name}: ${t.noDat} tile${t.noDat===1?' has':'s have'} no data run.`);
+    return {c:[s.name,U.length||'—',n.length?(Math.min(...n)===Math.max(...n)?n[0]:`${Math.min(...n)}–${Math.max(...n)}`):'—',
+      !U.length?'not mapped':K[0].cap?Math.round(peak)+'%':'—',bkMode(s)==='device'?bkDeviceName(s):bkMode(s)==='port'?backupCount(s)+' ports':'none'],bad:over?[3]:[]}; });
+  const k0=circuitCalc(S.screens[0]||{},{tiles:[]});
+  const y1=sheetTable(ctx,x,y,hw,`Power · ${k0.breaker} A ${k0.volts} V circuits`,
+    [{h:'Screen',w:1.5},{h:'Circuits',w:.8,r:1},{h:'Tiles each',w:.9,r:1},{h:'Busiest circuit',w:1.5,r:1},{h:'',w:.6,r:1}],pr);
+  const y2=sheetTable(ctx,x+hw+24,y,hw,`Data · ${bitDepth()}-bit`,
+    [{h:'Screen',w:1.5},{h:'Runs',w:.6,r:1},{h:'Tiles each',w:.9,r:1},{h:'Fullest port',w:1,r:1},{h:'Backup',w:1.3,r:1}],dr);
+  y=Math.max(y1,y2)+14;
+  /* processors */
+  const ur=units().filter(u=>unitProc(u).id!=='none'||S.screens.some(s=>unitOf(s)===u)).map(u=>{
+    const p=unitProc(u), L=unitLoad(u), mine=S.screens.filter(s=>unitOf(s)===u), px=mine.reduce((n,s)=>n+totals(s).px,0), cap=procCap(p);
+    if(L.over) issues.push(`${unitLabel(u)} needs ${L.used} ports and has ${L.ports}.`);
+    if(cap&&px>cap) issues.push(`${unitLabel(u)} is asked to drive ${(px/1e6).toFixed(2)} M px; it handles ${(cap/1e6).toFixed(2)} M.`);
+    return {c:[unitLabel(u),p.id==='none'?'not chosen':`${p.brand} ${p.model}`,mine.map(s=>s.name).join(', ')||'—',
+      L.ports?`${L.used} of ${L.ports}`:String(L.used),cap?Math.round(px/cap*100)+'%':'—'],bad:[].concat(L.over?[3]:[],cap&&px>cap?[4]:[])}; });
+  if(ur.length) y=sheetTable(ctx,x,y,w,'Processors',[{h:'Processor',w:1.4},{h:'Model',w:1.6},{h:'Feeds',w:2.6},{h:'Ports used',w:.9,r:1},{h:'Pixel load',w:.9,r:1}],ur)+14;
+  /* anything that needs a second look */
+  capTxt(ctx,'Check before the show',x,y+10,8.5,C.sub); y+=30;
+  if(!issues.length){ fitTxt(ctx,'Nothing flagged: every circuit, port and processor is inside its limit.',x+10,y,w-20,`500 10.5px ${FS}`,C.cell); y+=18; }
+  issues.forEach(t=>{ ctx.beginPath(); ctx.arc(x+13,y-3.5,3,0,Math.PI*2); ctx.fillStyle=C.bad; ctx.fill();
+    fitTxt(ctx,t,x+24,y,w-34,`500 10.5px ${FS}`,C.head); y+=18; });
+  y+=16;
+  fitTxt(ctx,`Circuits sized on ${o.useAvg?'average':'maximum'} panel draw${o.derate?' with an 80% derate':' at the full breaker rating'}. Port capacity at ${bitDepth()}-bit. Confirm against spec sheets and local code before energizing.`,
+    x,y,w,`500 8.5px ${FS}`,C.faint);
+  return {w:W,h:Math.max(430,y+22)};
 }
 
-function drawSchedule(ctx){
-  const rows=cableRows(), W=1340;
-  const H=Math.max(520,120+(rows.length+S.screens.length)*22+70);
-  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
-  fitTxt(ctx,`${titleShow()} — Cable Schedule`,36,42,W-72,`600 27px ${FD}`,C.head);
-  const hb=[titleVenue(),titleDate()];
-  if(XO&&XO.author) hb.push('Drawn by '+XO.author);
-  if(XO&&XO.rev) hb.push('Dwg '+XO.rev);
-  fitTxt(ctx,hb.filter(Boolean).join('   ·   '),36,60,W-72,`500 10px ${FS}`,C.sub);
-  ctx.strokeStyle=C.line; ctx.beginPath(); ctx.moveTo(36,74); ctx.lineTo(W-36,74); ctx.stroke();
-  const cols=[56,116,200,470,720,830,960,1120], wid=cols.map((c,i)=>(i<cols.length-1?cols[i+1]:W-36)-c-10);
-  ['Type','ID','From','To','Tiles','Load','Est. run','Spec'].forEach((t,i)=>capTxt(ctx,t,cols[i],94,7.5,C.faint));
-  let y=114, cur='', zi=0;
-  rows.forEach(r=>{
-    if(r.sid!==cur){
-      cur=r.sid; zi=0;
-      roundRect(ctx,36,y-14,W-72,22,7); ctx.fillStyle=C.band; ctx.fill();
-      fitTxt(ctx,r.screen,44,y,W-90,`700 11px ${FS}`,C.head);
-      y+=22;
-    }
-    if(zi++%2){ roundRect(ctx,36,y-13,W-72,20,6); ctx.save(); ctx.globalAlpha=.5; ctx.fillStyle=C.band; ctx.fill(); ctx.restore(); }
-    ctx.beginPath(); ctx.arc(45,y-3,3.5,0,Math.PI*2); ctx.fillStyle=ink(r.color); ctx.fill();
-    const vals=[r.kind,r.id,r.from,r.to,String(r.tiles),r.load,r.est+' ft',r.spec+' ft'];
-    vals.forEach((v,i)=>fitTxt(ctx,v,cols[i],y,wid[i],`500 10px ${FS}`,i<2?C.sub:C.cell));
-    y+=20;
+/* ---- cable schedule: per screen, power on the left and data on the right; long shows run on to more sheets ---- */
+const SCH_ROW=18, SCH_MAX=600;
+function schedBlocks(){
+  const rows=cableRows(), out=[];
+  S.screens.forEach(s=>{
+    const P=rows.filter(r=>r.sid===s.id&&r.kind==='Power'), D=rows.filter(r=>r.sid===s.id&&r.kind!=='Power');
+    if(P.length||D.length) out.push({s,P,D,n:Math.max(P.length,D.length)});
   });
-  txt(ctx,'Run lengths are estimated from tile-to-tile geometry plus a drop to deck and 10 ft of slack. Verify on site before cutting or ordering.',
-      36,H-24,`500 9px ${FS}`,C.faint);
-  return {w:W,h:H};
+  return out;
+}
+/* pack the blocks onto sheets; a screen longer than a sheet carries on at the top of the next one */
+function schedPages(all){
+  const pages=[[]]; let room=SCH_MAX-88;
+  schedBlocks().forEach(b=>{
+    let at=0;
+    while(at<b.n||(!b.n&&!at)){
+      const need=58+SCH_ROW*Math.min(4,b.n-at);
+      if(!all&&room<need&&pages[pages.length-1].length){ pages.push([]); room=SCH_MAX-88; }
+      const take=all?b.n-at:Math.max(1,Math.min(b.n-at,Math.floor((room-58)/SCH_ROW)));
+      pages[pages.length-1].push({b,at,n:take}); room-=58+take*SCH_ROW+14; at+=take;
+      if(!b.n) break;
+    }
+  });
+  return pages;
+}
+function drawSchedule(ctx,pi){
+  const all=pi==null, P=schedPages(all), page=P[all?0:pi]||[], W=SHW, x=SHM, w=W-SHM*2, hw=(w-28)/2, C0=cabOf();
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,all?20000:SCH_MAX+60);
+  let y=sheetHead(ctx,'Cable Schedule'+(P.length>1&&!all?` (${pi+1} of ${P.length})`:''))+10;
+  const colsP=[{h:'Circuit',x:0},{h:'Starts at',x:.2},{h:'Tiles',x:.46,r:1},{h:'Load',x:.74,r:1},{h:'Cable',x:1,r:1}];
+  const colsD=[{h:'Run',x:0},{h:'Processor port',x:.2},{h:'Starts at',x:.6},{h:'Tiles',x:.84,r:1},{h:'Cable',x:1,r:1}];
+  const half=(x0,cols,list,at,n)=>{
+    const X=c=>c.r?x0+8+c.x*(hw-16):x0+8+c.x*(hw-16)+(c.x?0:12);
+    cols.forEach(c=>capTxt(ctx,c.h,c.r?X(c):X(c)-(c.x?0:12),y+4,7,C.faint,c.r?'right':'left'));
+    ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,y+10); ctx.lineTo(x0+hw,y+10); ctx.stroke();
+    list.slice(at,at+n).forEach((r,k)=>{
+      const ry=y+10+SCH_ROW*(k+1)-5;
+      if(k%2){ roundRect(ctx,x0,ry-12,hw,SCH_ROW,5); ctx.save(); ctx.globalAlpha=.55; ctx.fillStyle=C.band; ctx.fill(); ctx.restore(); }
+      ctx.beginPath(); ctx.arc(x0+11,ry-3.5,3.2,0,Math.PI*2); ctx.fillStyle=ink(r.color); ctx.fill();
+      const v=r.kind==='Power'?[r.id,r.ref,r.tiles,r.amp,r.spec+' ft']:[r.id,r.kind==='Backup'?r.from+' · backup':r.from,r.ref,r.tiles,r.spec+' ft'];
+      v.forEach((t,i)=>{ const c=cols[i], nx=cols[i+1], wd=c.r?(X(c)-(i?X(cols[i-1])+(cols[i-1].r?0:30):x0)):((nx?(nx.r?X(nx)-34:X(nx)):x0+hw)-X(c)-8);
+        fitTxt(ctx,String(t),X(c),ry,Math.max(20,wd),`${i?500:600} 10px ${FS}`,r.over&&c.h==='Load'?C.bad:i?C.cell:C.head,c.r?'right':'left'); });
+    });
+  };
+  if(!page.length) fitTxt(ctx,'Nothing is mapped yet, so there are no cables to list.',x,y+30,w,`500 10.5px ${FS}`,C.sub);
+  page.forEach(g=>{
+    const b=g.b, k=circuitCalc(b.s,{tiles:[]});
+    y+=14; roundRect(ctx,x,y,w,26,7); ctx.fillStyle=C.band; ctx.fill();
+    fitTxt(ctx,b.s.name+(g.at?' (continued)':''),x+10,y+17,w*.4,`600 12px ${FS}`,C.head);
+    const sub=[b.P.length?`${b.P.length} power from distro, ${k.breaker} A ${k.volts} V`:'',b.D.length?`${b.D.length} data from ${C0.feed==='fiber'?'the converters':unitLabel(unitOf(b.s))}`:''].filter(Boolean).join('   ·   ');
+    fitTxt(ctx,sub,x+w-10,y+17,w*.55,`500 10px ${FS}`,C.sub,'right');
+    y+=26+14;
+    if(b.P.length>g.at) half(x,colsP,b.P,g.at,g.n);
+    if(b.D.length>g.at) half(x+hw+28,colsD,b.D,g.at,g.n);
+    y+=10+SCH_ROW*g.n+4;
+  });
+  y+=22;
+  fitTxt(ctx,'Cable is the next stock length above the estimated run (tile to tile, plus the drop to deck and 10 ft of slack). Verify on site before ordering.',
+    x,y,w,`500 8.5px ${FS}`,C.faint);
+  return {w:W,h:Math.max(all?300:430,y+22)};
 }
 function scheduleCanvas(){ return renderToCanvas(p=>drawSchedule(p),ctx=>drawSchedule(ctx)); }
 
@@ -5108,7 +5184,8 @@ function pdfSheets(o){
     L.push({t:`${s.name} — Data + Power`,d,pg,paint:ctx=>drawPair(ctx,s,false)});
   });
   if(o.pSummary) L.push({t:'System summary',d:drawSummary(document.createElement('canvas').getContext('2d')),top:1,paint:ctx=>drawSummary(ctx)});
-  if(o.pCable) L.push({t:'Cable schedule',d:drawSchedule(document.createElement('canvas').getContext('2d')),top:1,paint:ctx=>drawSchedule(ctx)});
+  if(o.pCable){ const n=schedPages().length;
+    for(let i=0;i<n;i++) L.push({t:'Cable schedule'+(n>1?` ${i+1} of ${n}`:''),d:drawSchedule(document.createElement('canvas').getContext('2d'),i),top:1,paint:ctx=>drawSchedule(ctx,i)}); }
   if(o.pPix&&S.screens.some(x=>panelById(x.panelId))) L.push({t:'Pixel map',prep(){ const c=PM_SHEET||pmOverviewCanvas(pmBuild());
     this.d={w:c.width,h:c.height}; this.paint=ctx=>ctx.drawImage(c,0,0); }});
   if(!L.length) return L;

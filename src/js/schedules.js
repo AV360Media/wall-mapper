@@ -21,7 +21,7 @@ function cableRows(){
       const k=circuitCalc(s,ch), L=runLenFt(s,ch);
       out.push({sid:s.id,screen:s.name,kind:'Power',id:ch.name,color:ch.color,
         from:`Distro · ${k.breaker}A ${k.volts}V`,to:`${s.name} ${tileRef(LT(s,ch)[0])}`,
-        tiles:LT(s,ch).length,load:`${k.w} W / ${k.amps.toFixed(1)} A`,
+        tiles:LT(s,ch).length,load:`${k.w} W / ${k.amps.toFixed(1)} A`,ref:tileRef(LT(s,ch)[0]),amp:k.amps.toFixed(1)+' A',over:k.pct>=100,
         est:Math.round(L),spec:stdLen(L)});
     });
     used(s,'data').forEach(ch=>{
@@ -29,19 +29,19 @@ function cableRows(){
       const k=runCalc(s,ch), L=runLenFt(s,ch), pr=procOf(s);
       out.push({sid:s.id,screen:s.name,kind:'Data',id:ch.name,color:ch.color,
         from:portLabel(s,ch),to:`${s.name} ${tileRef(LT(s,ch)[0])}`,
-        tiles:LT(s,ch).length,load:`${(k.px/1000).toFixed(0)}k px · ${pr.pt||'—'}`,
+        tiles:LT(s,ch).length,load:`${(k.px/1000).toFixed(0)}k px · ${pr.pt||'—'}`,ref:tileRef(LT(s,ch)[0]),
         est:Math.round(L),spec:stdLen(L)});
       const br=backupFor(s,ch);
       if(br) out.push({sid:s.id,screen:s.name,kind:'Backup',id:br.name,color:br.color,
         from:portLabel(s,br)||bkDeviceName(s),to:`${s.name} ${tileRef(LT(s,ch)[LT(s,ch).length-1])}`,
-        tiles:LT(s,ch).length,load:`backs up ${ch.name}`,est:Math.round(L),spec:stdLen(L)});
+        tiles:LT(s,ch).length,load:`backs up ${ch.name}`,ref:tileRef(LT(s,ch)[LT(s,ch).length-1]),est:Math.round(L),spec:stdLen(L)});
     });
     if(bkMode(s)==='device') used(s,'data').forEach(ch=>{
       if(isBackupRun(s,ch)||backupFor(s,ch)) return;
       const L=runLenFt(s,ch);
       out.push({sid:s.id,screen:s.name,kind:'Backup',id:ch.name+' bk',color:'#c084fc',
         from:bkDeviceName(s),to:`${s.name} ${tileRef(LT(s,ch)[LT(s,ch).length-1])}`,
-        tiles:LT(s,ch).length,load:`mirrors ${ch.name}`,est:Math.round(L),spec:stdLen(L)});
+        tiles:LT(s,ch).length,load:`mirrors ${ch.name}`,ref:tileRef(LT(s,ch)[LT(s,ch).length-1]),est:Math.round(L),spec:stdLen(L)});
     });
   });
   return out;

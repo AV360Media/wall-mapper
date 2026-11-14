@@ -39,7 +39,8 @@ function pdfSheets(o){
     L.push({t:`${s.name} — Data + Power`,d,pg,paint:ctx=>drawPair(ctx,s,false)});
   });
   if(o.pSummary) L.push({t:'System summary',d:drawSummary(document.createElement('canvas').getContext('2d')),top:1,paint:ctx=>drawSummary(ctx)});
-  if(o.pCable) L.push({t:'Cable schedule',d:drawSchedule(document.createElement('canvas').getContext('2d')),top:1,paint:ctx=>drawSchedule(ctx)});
+  if(o.pCable){ const n=schedPages().length;
+    for(let i=0;i<n;i++) L.push({t:'Cable schedule'+(n>1?` ${i+1} of ${n}`:''),d:drawSchedule(document.createElement('canvas').getContext('2d'),i),top:1,paint:ctx=>drawSchedule(ctx,i)}); }
   if(o.pPix&&S.screens.some(x=>panelById(x.panelId))) L.push({t:'Pixel map',prep(){ const c=PM_SHEET||pmOverviewCanvas(pmBuild());
     this.d={w:c.width,h:c.height}; this.paint=ctx=>ctx.drawImage(c,0,0); }});
   if(!L.length) return L;

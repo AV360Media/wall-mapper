@@ -11,16 +11,16 @@ function renderToCanvas(measure,paintFn){
   paintFn(ctx); return c;
 }
 /* one page per screen: power map and data map side by side (stacked if the wall is wide) */
-function drawPair(ctx,s,measureOnly){
+function drawPair(ctx,s,measureOnly,only){   /* only: 'data' or 'power' draws that layer alone */
   const o=opt(), keep={p:o.showPower,d:o.showData};
   o.showPower=true;  o.showData=false; const bp=sbox(s);
   o.showPower=false; o.showData=true;  const bd=sbox(s);
   const G=30, CAP=15;
-  const stack=bd.w>560;
-  const W=stack?Math.max(bp.w,bd.w)+G*2 : bd.w+bp.w+G*3;
+  const stack=bd.w>560, b1=only==='power'?bp:bd;
+  const W=only?b1.w+G*2:stack?Math.max(bp.w,bd.w)+G*2 : bd.w+bp.w+G*3;
   const PTF=`600 23px ${FD}`, tl=wrapLines(`${titleShow()} — ${s.name}`,W-G*2,PTF), ex=(tl.length-1)*27;
   const TIT=66+ex+factRows(screenFacts(s).length,W-G*2)*FACT_ROW+22;
-  const H=TIT+(stack ? bd.h+CAP+G+bp.h+CAP+G : Math.max(bp.h,bd.h)+CAP+G);
+  const H=TIT+(only?b1.h+CAP+G:stack ? bd.h+CAP+G+bp.h+CAP+G : Math.max(bp.h,bd.h)+CAP+G);
   if(measureOnly){ o.showPower=keep.p; o.showData=keep.d; return {w:W,h:H}; }
 
   ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
@@ -35,13 +35,13 @@ function drawPair(ctx,s,measureOnly){
 
   /* data reads first — left to right, or top to bottom when stacked */
   const dx0=G, dy0=TIT;
-  const px0=stack?G:G*2+bd.w, py0=stack?TIT+CAP+bd.h+G:TIT;
-  capTxt(ctx,'Data',dx0,dy0+10,9,C.dataAcc);
-  o.showPower=false; o.showData=true;
-  ctx.save(); ctx.translate(dx0,dy0+CAP); drawScreen(ctx,s,bd,false,true,false); ctx.restore();
-  capTxt(ctx,'Power',px0,py0+10,9,C.warn);
-  o.showPower=true; o.showData=false;
-  ctx.save(); ctx.translate(px0,py0+CAP); drawScreen(ctx,s,bp,true,false,false); ctx.restore();
+  const px0=only||stack?G:G*2+bd.w, py0=!only&&stack?TIT+CAP+bd.h+G:TIT;
+  if(only!=='power'){ capTxt(ctx,'Data',dx0,dy0+10,9,C.dataAcc);
+    o.showPower=false; o.showData=true;
+    ctx.save(); ctx.translate(dx0,dy0+CAP); drawScreen(ctx,s,bd,false,true,false); ctx.restore(); }
+  if(only!=='data'){ capTxt(ctx,'Power',px0,py0+10,9,C.warn);
+    o.showPower=true; o.showData=false;
+    ctx.save(); ctx.translate(px0,py0+CAP); drawScreen(ctx,s,bp,true,false,false); ctx.restore(); }
 
   o.showPower=keep.p; o.showData=keep.d;
   return {w:W,h:H};
@@ -73,7 +73,7 @@ function openExport(){
   g('exRev').value=expDraft.rev||'';
   [['exPSet','pSet'],['exPScreens','pScreens'],['exPSummary','pSummary'],['exPCable','pCable'],['exPPix','pPix'],
    ['exNums','nums'],['exRefs','refs'],['exLegend','legend'],['exHops','hops'],
-   ['exBackup','backup'],['exWeight','weight'],['exLoad','load'],['exCover','cover'],['exSplit','split'],['exBW','bw']]
+   ['exBackup','backup'],['exWeight','weight'],['exLoad','load'],['exCover','cover'],['exBW','bw']]
     .forEach(([id,k])=>{ g(id).checked=!!expDraft[k]; g(id).onchange=()=>{expDraft[k]=g(id).checked; exNote();}; });
   [['exPaper','paper'],['exOrient','orient']].forEach(([id,k])=>{ g(id).value=expDraft[k]; g(id).onchange=()=>{expDraft[k]=g(id).value; exNote();}; });
   [['exShow','show'],['exVenue','venue'],['exAuthor','author'],['exDate','date'],['exRev','rev']]
@@ -87,14 +87,14 @@ function openExport(){
   setTimeout(()=>g('exAuthor').focus(),40);
 }
 function exNote(){
-  let n=0, sp=0;
+  let n=0;
   const wasFocus=focusIdx, kx=XO;
   try{ focusIdx=null; withPrint(()=>{ XO=Object.assign({},expDraft,{sheet:true}); const L=pdfSheets(XO);
-    n=L.length; sp=new Set(L.filter(x=>x.page).map(x=>x.t.split(' — ')[0])).size; }); }
+    n=L.length; }); }
   catch(e){ console.error(e); }
   finally{ XO=kx; focusIdx=wasFocus; }
   const el=document.getElementById('exNote');
-  el.textContent=n?`${n} sheet${n===1?'':'s'} on ${PAPERS[expDraft.paper][2]}${sp?`, ${sp} large screen${sp===1?'':'s'} split across sheets`:''}.`
+  el.textContent=n?`${n} sheet${n===1?'':'s'} on ${PAPERS[expDraft.paper][2]}, every screen shown whole.`
     :'Nothing selected — turn on at least one page group.';
   document.getElementById('exGo').disabled=!n;
   exPreview();

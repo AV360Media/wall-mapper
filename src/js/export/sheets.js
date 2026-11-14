@@ -30,7 +30,12 @@ function pdfSheets(o){
   if(o.pSet&&S.screens.some(bent)) L.push({t:'Plan view',d:drawPlan(null,true),paint:ctx=>drawPlan(ctx,false)});
   if(o.pScreens) S.screens.forEach(s=>{
     const d=drawPair(null,s,true), pg=pageFor(d,o), b=sbox(s);
-    if(o.split&&b.p&&s.cols*s.rows>1&&Math.min(pg.k,1.6)*b.tw<SH.minTile){ splitSheets(s,o,L); return; }
+    /* a wall too big to read as a pair gets a sheet per layer; every sheet still shows the whole screen */
+    if(b.p&&s.cols*s.rows>1&&Math.min(pg.k,1.6)*b.tw<SH.minTile){
+      ['data','power'].forEach(ly=>{ const d1=drawPair(null,s,true,ly);
+        L.push({t:`${s.name} — ${ly==='data'?'Data':'Power'}`,d:d1,pg:pageFor(d1,o),paint:ctx=>drawPair(ctx,s,false,ly)}); });
+      return;
+    }
     L.push({t:`${s.name} — Data + Power`,d,pg,paint:ctx=>drawPair(ctx,s,false)});
   });
   if(o.pSummary) L.push({t:'System summary',d:drawSummary(document.createElement('canvas').getContext('2d')),top:1,paint:ctx=>drawSummary(ctx)});
@@ -123,86 +128,6 @@ function coverOverview(ctx,R){
   Object.assign(XO,kx); o.showPower=keep.p; o.showData=keep.d;
 }
 
-/* ---- big walls: windows of whole tiles, one tile of overlap, match lines between sheets ---- */
-function splitSheets(s,o,L){
-  ['data','power'].forEach(ly=>{
-    const op=opt(), keep={p:op.showPower,d:op.showData};
-    op.showPower=ly==='power'; op.showData=ly==='data';
-    const b=sbox(s), groups=XO.legend?legendGroups(s,ly==='power',ly==='data'):[];
-    op.showPower=keep.p; op.showData=keep.d;
-    const pg=pageFor({w:b.gw,h:b.gh+b.leg+60},o), A=pg.A, HB=66;
-    let k=SH.tile/b.tw;
-    const legH=kk=>{ const per=Math.max(1,Math.floor((A.w/kk-PAD*2)/168)); return groups.length?legendSize(groups,per)*kk+6:0; };
-    const availH=()=>A.h-HB-legH(k)-4;
-    const k2=availH()/b.gh;                                      /* every row on one sheet if the tiles stay readable */
-    if(k2*b.tw>=SH.minTile) k=Math.min(k,k2);
-    const fit=(av,t)=>Math.max(1,Math.floor((av/k+GAP)/(t+GAP)));
-    const nc=Math.min(s.cols,Math.max(2,fit(A.w,b.tw))), nr=Math.min(s.rows,fit(availH(),b.th));
-    const starts=(n,w)=>{ if(w>=n) return [{c:0,w:n}];                  /* even windows sharing one tile at each match line */
-      const ov=w>2?1:0, m=Math.ceil((n-ov)/(w-ov)), ww=Math.ceil((n+ov*(m-1))/m);
-      return [...new Set(Array.from({length:m},(_,i)=>Math.min(i*(ww-ov),n-ww)))].map(c=>({c,w:ww})); };
-    const cs=starts(s.cols,nc), rs=starts(s.rows,nr), W=[];
-    rs.forEach((r,ri)=>cs.forEach((c,ci)=>W.push({c0:c.c,c1:Math.min(s.cols,c.c+c.w)-1,r0:r.c,r1:Math.min(s.rows,r.c+r.w)-1,ci,ri})));
-    W.forEach(w=>{
-      const sh={t:`${s.name} — ${ly==='data'?'Data':'Power'} ${W.length>1?`part ${W.indexOf(w)+1} of ${W.length}`:''}`.trim(),pg,page:1};
-      w.sh=sh; sh.paint=(ctx,A2,LL)=>paintWindow(ctx,A2,LL,s,b,ly,w,W,k,HB,groups);
-      L.push(sh);
-    });
-  });
-}
-function paintWindow(ctx,A,L,s,b,ly,w,W,k,HB,groups){
-  const op=opt(), keep={p:op.showPower,d:op.showData}, sp=ly==='power', sd=!sp;
-  op.showPower=sp; op.showData=sd;
-  const pitchX=b.tw+GAP, pitchY=b.th+GAP, x0=gridX(b), y0=HEADH+PAD;
-  const gx=c=>x0+c*pitchX, gy=r=>y0+r*pitchY;
-  const ww=(w.c1-w.c0+1)*pitchX-GAP, wh=(w.r1-w.r0+1)*pitchY-GAP;
-  const ox=A.x+Math.max(0,(A.w-ww*k)/2), oy=A.y+HB;
-  const P=(x,y)=>({x:ox+(x-gx(w.c0))*k,y:oy+(y-gy(w.r0))*k});
-  const acc=sp?C.warn:C.dataAcc;
-  /* header: what this is and where it sits */
-  const cn=c=>op.rear?s.cols-c:c+1, ca=cn(w.c0), cb=cn(w.c1);
-  capTxt(ctx,sp?'Power map':'Data map',A.x,A.y+8,7.5,ink(acc));
-  fitTxt(ctx,s.name,A.x,A.y+28,A.w,`600 17px ${FD}`,C.head);
-  const sub=[`Columns C${Math.min(ca,cb)}–C${Math.max(ca,cb)} of ${s.cols}`,`Rows R${w.r0+1}–R${w.r1+1} of ${s.rows}`,
-    `Part ${W.indexOf(w)+1} of ${W.length}`,op.rear?'Rear view':'Front view'];
-  fitTxt(ctx,sub.join('   ·   '),A.x,A.y+42,A.w,`500 9px ${FS}`,C.sub);
-  /* the window itself */
-  ctx.save(); ctx.translate(ox,oy); ctx.scale(k,k); ctx.translate(-gx(w.c0),-gy(w.r0));
-  ctx.beginPath(); ctx.rect(gx(w.c0)-GAP/2,gy(w.r0)-GAP/2,ww+GAP,wh+GAP); ctx.clip();
-  const kl=XO.legend; XO.legend=false;
-  drawScreen(ctx,s,b,sp,sd,false);
-  XO.legend=kl;
-  ctx.restore();
-  /* match lines through the shared tiles; the neighbour's half is washed back */
-  const num=v=>L.indexOf(v.sh)+1;
-  const nb=W.filter(v=>v!==w&&((v.ri===w.ri&&Math.abs(v.ci-w.ci)===1)||(v.ci===w.ci&&Math.abs(v.ri-w.ri)===1)));
-  nb.forEach(v=>{
-    const vert=v.ri===w.ri, lo=vert?Math.max(v.c0,w.c0):Math.max(v.r0,w.r0), hi=vert?Math.min(v.c1,w.c1):Math.min(v.r1,w.r1);
-    if(hi<lo) return;
-    const mid=vert?(gx(lo)+gx(hi)+b.tw)/2:(gy(lo)+gy(hi)+b.th)/2;
-    const before=vert?v.c0<w.c0:v.r0<w.r0;
-    const a=vert?P(mid,gy(w.r0)):P(gx(w.c0),mid);
-    const e=vert?P(mid,gy(w.r0)+wh):P(gx(w.c0)+ww,mid);
-    ctx.save(); ctx.fillStyle='#ffffff'; ctx.globalAlpha=.55;
-    if(vert){ const xa=before?ox:a.x, xb=before?a.x:ox+ww*k; ctx.fillRect(xa,oy,xb-xa,wh*k); }
-    else { const ya=before?oy:a.y, yb=before?a.y:oy+wh*k; ctx.fillRect(ox,ya,ww*k,yb-ya); }
-    ctx.restore();
-    ctx.save(); ctx.strokeStyle=C.head; ctx.lineWidth=1.1; ctx.setLineDash([9,3,2,3]);
-    ctx.beginPath(); ctx.moveTo(a.x-(vert?0:6),a.y-(vert?6:0)); ctx.lineTo(e.x+(vert?0:6),e.y+(vert?6:0)); ctx.stroke(); ctx.restore();
-    const lab=`Match line  ·  see sheet ${num(v)}`;
-    if(vert) capTxt(ctx,lab,before?a.x+4:a.x-4,a.y-8,6.2,C.head,before?'left':'right');
-    else { ctx.save(); ctx.translate(before?a.x-9:e.x+9,a.y); ctx.rotate(-Math.PI/2); capTxt(ctx,lab,0,before?0:6,6.2,C.head,'center'); ctx.restore(); }
-  });
-  ctx.save(); ctx.strokeStyle=C.sub; ctx.lineWidth=.6; ctx.strokeRect(ox-3,oy-3,ww*k+6,wh*k+6); ctx.restore();
-  /* legend under the window */
-  if(groups.length){
-    const lw=A.w/k, per=Math.max(1,Math.floor((lw-PAD*2)/168));
-    const b2=Object.assign({},b,{w:lw,gh:0,perRow:per});
-    ctx.save(); ctx.translate(A.x,oy+wh*k+14); ctx.scale(k,k); ctx.translate(0,-(HEADH+PAD+PAD)+4);
-    drawLegend(ctx,s,b2,sp,sd); ctx.restore();
-  }
-  op.showPower=keep.p; op.showData=keep.d;
-}
 
 /* ---- the whole set ---- */
 function buildSheetsPDF(o){
@@ -221,7 +146,6 @@ function paintSheet(ctx,sh,i,L){
   const {W,H,A}=sh.pg;
   ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,H);
   if(sh.cover) drawCover(ctx,A,L);
-  else if(sh.page) sh.paint(ctx,A,L);
   else {
     const d=sh.d, k=Math.min(A.w/d.w,A.h/d.h,1.6);
     ctx.save(); ctx.translate(A.x+(A.w-d.w*k)/2,A.y+(sh.top?0:(A.h-d.h*k)/2)); ctx.scale(k,k);

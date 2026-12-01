@@ -6530,64 +6530,86 @@ function pmBuild(){
   L.forEach(o=>{ o.sx=o.x; o.sy=o.y; });                       /* stage position, kept whatever the composition mode */
   let compW=stageW, compH=stageH;
 
-  /* group by processor: one processor = one input = one output region */
-  const G=new Map();
-  L.forEach(o=>{ const c=o.unit?cardOf(o.s):0, key=o.unit?o.unit.id+(c?':'+c:''):'s:'+o.id;   /* an H5 card is its own input */
-    if(!G.has(key)) G.set(key,{key,unit:o.unit,card:c,items:[],name:o.unit?cardName(o.unit,c):o.name});
-    G.get(key).items.push(o); });
-  const groups=[...G.values()];
-  groups.forEach(g=>{
-    g.items.sort((a,b)=>a.y-b.y||a.x-b.x);
-    const rowsY=[...new Set(g.items.map(o=>o.y))];
-    g.items.sort((a,b)=>(rowsY.indexOf(a.y)-rowsY.indexOf(b.y))||a.x-b.x);
-    const pk=pmPackBlocks(g.items.map((o,i)=>({w:o.W,h:o.H,i})),pm.outW,pm.outH);
-    if(pk){ g.items.forEach((o,i)=>{ o.lx=pk.pos[i].x; o.ly=pk.pos[i].y; }); g.W=pk.W; g.H=pk.H; }   /* over the pixel limit still packs tight, and is flagged */
-    else {                                                   /* wider or taller than one output: lay out in rows and flag it */
-      let x=0,y=0,rh=0,W=0;
-      g.items.forEach(o=>{ if(x>0&&x+o.W>pm.outW){ y+=rh; x=0; rh=0; } o.lx=x; o.ly=y; x+=o.W; rh=Math.max(rh,o.H); W=Math.max(W,x); });
-      g.W=W; g.H=y+rh;
-    }
-    g.order=g.unit?units().indexOf(g.unit)*10+(g.card||0):900+L.indexOf(g.items[0]);
-    g.over=g.W>pm.outW||g.H>pm.outH||g.W*g.H>pm.outPx;
+  /* Outputs are laid out the way an LED tech draws a map by hand: the biggest screen goes
+     top-left, matching screens (banners, truss runs, a left/right pair) travel together as one
+     block in name order, and each output fills shelf by shelf before the next one opens.
+     A processor normally has one input, so its screens stay in one output; a modular chassis
+     (H5) has an input per output, so its blocks run on into the next output. */
+  const stem=n=>n.replace(/(\s+[a-z]|\s*\d+|\s+(left|right))$/i,'').trim().toLowerCase();
+  const nat=(a,b)=>a.name.replace(/\s+/g,'').localeCompare(b.name.replace(/\s+/g,''),undefined,{numeric:true});
+  const U=new Map();
+  L.forEach(o=>{ const key=o.unit?o.unit.id:'s:'+o.id;
+    if(!U.has(key)) U.set(key,{key,unit:o.unit,items:[],name:o.unit?unitLabel(o.unit):o.name,
+      multi:!!(o.unit&&unitProc(o.unit).ncards),order:o.unit?units().indexOf(o.unit):900+L.indexOf(o)});
+    U.get(key).items.push(o); });
+  const ulist=[...U.values()];
+  ulist.forEach(u=>{
+    const F=new Map();
+    u.items.forEach(o=>{ const k=o.W+'x'+o.H+'|'+stem(o.name); if(!F.has(k)) F.set(k,[]); F.get(k).push(o); });
+    u.blocks=[...F.values()].map(fam=>{
+      fam.sort(nat);
+      /* banners stand side by side in name order; wide runs (truss) stack, unless the whole set fits one row */
+      const row=fam[0].W<fam[0].H||fam.reduce((a,o)=>a+o.W,0)<=pm.outW;
+      let x=0,y=0,rh=0,w=0;
+      fam.forEach(o=>{ if(x>0&&(!row||x+o.W>pm.outW)){ y+=rh; x=0; rh=0; } o.lx=x; o.ly=y; x+=o.W; rh=Math.max(rh,o.H); w=Math.max(w,x); });
+      return {items:fam,w,h:y+rh,px:fam.reduce((a,o)=>a+o.W*o.H,0),first:fam[0]};
+    }).sort((a,b)=>b.first.W*b.first.H-a.first.W*a.first.H||b.px-a.px||nat(a.first,b.first));
   });
-  /* place groups into outputs: manual choices first, then biggest first */
   const outs=[];
-  const tryPlace=(out,g)=>{
-    const all=out.groups.concat([g]);
-    const pk=pmPackBlocks(all.map((q,i)=>({w:q.W,h:q.H,i})),pm.outW,pm.outH);
-    if(!pk||pk.W*pk.H>pm.outPx) return null;
-    return {pk,all};
+  const newOut=()=>{ const o={W:0,H:0,cx:0,sy:0,sh:0,groups:[],shelves:[],locked:false}; outs.push(o); return o; };
+  /* first shelf with room, else a new shelf under the others; null when the output is full */
+  const fit=(out,b)=>{
+    for(const s of out.shelves) if(s.x+b.w<=pm.outW&&b.h<=s.h){
+      const W=Math.max(out.W,s.x+b.w); if(W*out.H<=pm.outPx) return {s,x:s.x,y:s.y}; }
+    const y=out.shelves.reduce((a,s)=>a+s.h,0);
+    if(b.w<=pm.outW&&y+b.h<=pm.outH&&Math.max(out.W,b.w)*(y+b.h)<=pm.outPx) return {s:null,x:0,y};
+    return null;
   };
-  const put=(out,g,p)=>{
-    if(p&&p.pk){ p.all.forEach((q,i)=>{ q.ox=p.pk.pos[i].x; q.oy=p.pk.pos[i].y; }); out.groups=p.all; out.W=p.pk.W; out.H=p.pk.H; return; }
-    /* forced in over its limits: stack below what is there */
-    g.ox=0; g.oy=out.H; out.W=Math.max(out.W,g.W); out.H=out.H+g.H; out.groups.push(g);
+  const place=(out,b,u,at)=>{
+    at=at||fit(out,b)||{s:null,x:0,y:out.shelves.reduce((a,s)=>a+s.h,0)};   /* forced in over its limits: a new shelf */
+    if(at.s) at.s.x+=b.w; else out.shelves.push({y:at.y,h:b.h,x:b.w});
+    b.items.forEach(o=>{ o.ox=at.x+o.lx; o.oy=at.y+o.ly; });
+    out.W=Math.max(out.W,at.x+b.w); out.H=Math.max(out.H,at.y+b.h);
+    let g=out.groups.find(q=>q.key===u.key);
+    if(!g){ g={key:u.key,unit:u.unit,name:u.name,items:[],order:u.order,pin:u.pin}; out.groups.push(g); }
+    g.items.push(...b.items);
   };
-  const newOut=()=>{ const o={W:0,H:0,cx:0,sy:0,sh:0,groups:[],locked:false}; outs.push(o); return o; };
+  /* does a whole single-input unit fit in this output? try on a copy */
+  const fitsAll=(out,u)=>{
+    const t={W:out.W,H:out.H,shelves:out.shelves.map(s=>({...s}))};
+    return u.blocks.every(b=>{ const at=fit(t,b); if(!at) return false;
+      if(at.s) at.s.x+=b.w; else t.shelves.push({y:at.y,h:b.h,x:b.w});
+      t.W=Math.max(t.W,at.x+b.w); t.H=Math.max(t.H,at.y+b.h); return true; });
+  };
+  const putUnit=(u,pool,fresh)=>{
+    if(u.multi){                                   /* each block into the first output with room */
+      u.blocks.forEach(b=>{ let out=pool().find(o=>fit(o,b)); if(!out) out=fresh(); place(out,b,u); });
+    } else {
+      let out=pool().find(o=>fitsAll(o,u)); if(!out) out=fresh();
+      u.blocks.forEach(b=>place(out,b,u));
+    }
+  };
   /* choices made by hand: a numbered output, or a processor's own output */
-  groups.forEach(g=>{ const a=pm.assign[g.key]; g.own=a==='own'; g.pin=(a!=null&&a!=='own')?Math.max(0,a|0):null; });
-  const fixed=groups.filter(g=>g.pin!=null).sort((a,b)=>a.pin-b.pin||a.order-b.order);
-  const owned=groups.filter(g=>g.own).sort((a,b)=>a.order-b.order);
-  const free=groups.filter(g=>!g.own&&g.pin==null).sort((a,b)=>(b.W*b.H)-(a.W*a.H)||a.order-b.order);
-  fixed.forEach(g=>{
-    while(outs.length<=g.pin) newOut();
-    const out=outs[g.pin]; out.locked=true;
-    const p=tryPlace(out,g);
-    if(!p&&out.groups.length) warn.push(`Output ${g.pin+1} is over its limits with ${g.name} added.`);
-    put(out,g,p);
+  ulist.forEach(u=>{ const a=pm.assign[u.key]; u.own=a==='own'; u.pin=(a!=null&&a!=='own')?Math.max(0,a|0):null; });
+  ulist.filter(u=>u.pin!=null).sort((a,b)=>a.pin-b.pin||a.order-b.order).forEach(u=>{
+    while(outs.length<=u.pin) newOut();
+    const out=outs[u.pin]; out.locked=true;
+    if(!u.multi&&out.groups.length&&!fitsAll(out,u)) warn.push(`Output ${u.pin+1} is over its limits with ${u.name} added.`);
+    u.blocks.forEach(b=>place(out,b,u));
   });
-  owned.forEach(g=>{ const out=newOut(); out.locked=true; put(out,g,tryPlace(out,g)); });
-  free.forEach(g=>{
-    let done=false;
-    if(pm.share) for(const out of outs){ if(!out.groups.length||out.locked) continue; const p=tryPlace(out,g); if(p){ put(out,g,p); done=true; break; } }
-    if(!done){ const out=outs.find(o=>!o.groups.length&&!o.locked)||newOut(); put(out,g,tryPlace(out,g)); }
+  ulist.filter(u=>u.own).sort((a,b)=>a.order-b.order).forEach(u=>{
+    const mine=[]; putUnit(u,()=>mine,()=>{ const o=newOut(); o.locked=true; mine.push(o); return o; });
+  });
+  ulist.filter(u=>!u.own&&u.pin==null).sort((a,b)=>a.order-b.order).forEach(u=>{
+    const mine=[];
+    putUnit(u,()=>pm.share?outs.filter(o=>!o.locked):mine,()=>{ const o=outs.find(q=>!q.groups.length&&!q.locked)||newOut(); mine.push(o); return o; });
   });
   for(let i=outs.length-1;i>=0;i--) if(!outs[i].groups.length) outs.splice(i,1);
-  outs.sort((a,b)=>Math.min(...a.groups.map(g=>g.pin!=null?-1000+g.pin:g.order))-Math.min(...b.groups.map(g=>g.pin!=null?-1000+g.pin:g.order)));
+  const groups=outs.flatMap(o=>o.groups);
   /* keep numbered choices pointing at the output they ended up on */
-  outs.forEach((o,i)=>o.groups.forEach(g=>{ if(g.pin!=null&&g.pin!==i) pm.assign[g.key]=i; }));
+  outs.forEach((o,i)=>o.groups.forEach(g=>{ if(g.pin!=null&&g.pin!==i&&!outs.slice(0,i).some(p=>p.groups.some(q=>q.key===g.key))) pm.assign[g.key]=i; }));
   outs.forEach((o,i)=>{ o.n=i+1; o.W=up8(o.W); o.H=up8(o.H);
-    o.groups.forEach(g=>g.items.forEach(it=>{ it.out=o.n; it.ox=g.ox+it.lx; it.oy=g.oy+it.ly; })); });
+    o.groups.forEach(g=>g.items.forEach(it=>{ it.out=o.n; })); });
   /* GPU optimised: the composition is the outputs themselves, packed into the smallest rectangle */
   if(gpu&&outs.length){
     const pk=pmPackBlocks(outs.map((o,i)=>({w:o.W,h:o.H,i})),PM_MAXTEX);

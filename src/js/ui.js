@@ -87,16 +87,17 @@ function renderSlots(){
       :bkMode(sc())==='port'?(Object.keys(bk.pairs).length+' port pair'+(Object.keys(bk.pairs).length===1?'':'s')+' configured'):'No backup configured');
   }
   if(mode!=='power'&&mode!=='data') return;
-  const s=sc(), list=chains(s,mode);
+  const s=sc(), list=chains(s,mode), ct=document.getElementById('chainTitle');
+  if(ct) ct.textContent=mode==='power'?'Pick a circuit':'Pick a port'+(cardOf(s)?' \u00b7 Card '+cardOf(s):'');
   document.getElementById('slots').innerHTML=list.map((ch,i)=>{
     const n=LT(s,ch).length, hidden=ch.tiles.length-n, bk=mode==='data'&&isBackupRun(s,ch);
     const owner=mode==='data'?portOwner(unitOf(s),i,s):null;
     if(owner) return `<div class="slot taken" title="Port ${i+1} is already used on ${escp(owner.name)}">
       ${escp(ch.name)}</div>`;
-    const cap=mode==='data'?(unitProc(unitOf(s)).ports||0):0;
+    const upr=unitProc(unitOf(s)), cap=mode==='data'?(upr.cardPorts||upr.ports||0):0;
     const beyond=cap&&i>=cap;
     return `<div class="slot ${n?'used':''} ${active[mode]===i?'on':''} ${beyond?'beyond':''}" style="${bk?'opacity:.6;border-style:dashed':''}"
-      onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?' — beyond this processor\u2019s port count':''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
+      onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?(upr.cardPorts?' — beyond this card\u2019s port count':' — beyond this processor\u2019s port count'):''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
       ${escp(ch.name)}${bk?'<span class="n">bk</span>':''}
       <span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span></div>`;
   }).join('');
@@ -193,6 +194,14 @@ function syncForm(){
   }
   renderUnits();
   const uw=document.getElementById('scUnitWrap'); if(uw) uw.style.display=units().length>1?'':'none';
+  const cw=document.getElementById('scCardWrap'), cs=document.getElementById('scCard');
+  if(cw){
+    cw.style.display=sc()&&prU.ncards?'':'none';
+    if(sc()&&prU.ncards){ const u=unitOf(s);
+      cs.innerHTML=Array.from({length:prU.ncards},(_,k)=>{ const L=cardLoad(u,k+1,s);
+        return `<option value="${k+1}">Card ${k+1}${L.screens?` · ${L.used}/${prU.cardPorts} ports on other screens`:''}</option>`; }).join('');
+      cs.value=cardOf(s); }
+  }
   const rk=document.getElementById('procPick');
   rk.innerHTML=pr
     ? `<span class="t">${escp((pr.brand?pr.brand+' ':'')+pr.model)}</span><span class="s">${pr.total?(pr.ports+' ports · '+pxN(portCap(pr))+' px each · '+bitDepth()+'-bit'):'no capacity check'}</span>`

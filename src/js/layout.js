@@ -51,7 +51,7 @@ function sbox(s){
   const nameW=Math.min(420,textW(s.name||'',`600 12px ${FS}`)*.9+PAD*2+18);   /* the card grows so its name fits */
   const w=Math.max(gw+PAD*2,132,nameW);
   const perRow=Math.max(1,Math.floor((w-PAD*2)/168));
-  const wantLeg=XO?XO.legend:o.detail!=='clean';
+  const wantLeg=XO?XO.legend:false;   /* the run legend is for exports; on the canvas it pushed cards into each other */
   const groups=wantLeg?legendGroups(s,o.showPower,o.showData):[];
   const leg=legendSize(groups,perRow);
   return {p,tw,th,gw,gh,leg,perRow,w,h:HEADH+PAD+gh+PAD+leg};

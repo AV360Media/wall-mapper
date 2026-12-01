@@ -274,6 +274,8 @@ input[type=file]{display:none}
 .u-model:hover span{opacity:1}
 .u-model.need{color:var(--ac);font-weight:600}
 .u-model.need span{opacity:1;color:var(--ac)}
+.u-cards{display:grid;grid-template-columns:auto 1fr;gap:4px;margin:-3px 0 7px}
+.u-cards select{background:var(--elev);border:1px solid var(--line2);color:var(--tx);border-radius:4px;font:inherit;font-size:11px;padding:3px 4px;min-width:0}
 .unit .u-sub{margin:6px 0 0}
 aside .btn.ghost{border-color:var(--line);color:var(--tx2)}
 header{gap:8px;padding:8px 14px}
@@ -1148,6 +1150,8 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
         <summary>Processor <span class="r" id="unitCount"></span></summary>
         <div class="f" id="scUnitWrap"><label>This screen feeds from</label>
           <select id="scUnit" onchange="setScreenUnit(this.value)"></select></div>
+        <div class="f" id="scCardWrap" style="display:none"><label>Output card</label>
+          <select id="scCard" onchange="setScreenCard(+this.value)"></select></div>
         <button class="picker" id="procPick" onclick="openLib('proc')" style="display:none"></button>
         <div class="warn" id="procWarn"></div>
         <div id="unitList" style="margin-top:8px"></div>
@@ -1401,7 +1405,7 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
       <div class="f"><label>Detail level</label>
         <select id="vDetail" onchange="setOpt('detail',this.value)">
           <option value="clean">Clean — colors and arrows only</option>
-          <option value="standard">Standard — adds chain numbers and legend</option>
+          <option value="standard">Standard — adds chain numbers</option>
           <option value="full">Full — adds hop labels</option>
         </select></div>
       <div class="f" style="margin-top:8px"><label>Accent colour</label>
@@ -1926,7 +1930,8 @@ const PROCS=[
  {id:'cl-x8e',brand:'Colorlight',model:'X8E',total:5240000,ports:8,pp:655000,pt:'GbE',v:0},
  {id:'ns-vx16s',pop:1,brand:'NovaStar',model:'VX16s',total:10400000,ports:16,pp:650000,pt:'GbE',v:1},
  {id:'ns-vx2000p',brand:'NovaStar',model:'VX2000 Pro',total:13000000,ports:20,pp:650000,pt:'GbE',v:1},
- {id:'ns-h5',brand:'NovaStar',model:'H5',total:39000000,ports:60,pp:650000,pt:'GbE',v:1},
+ {id:'ns-h5',brand:'NovaStar',model:'H5',total:39000000,ports:60,pp:650000,pt:'GbE',v:1,maxCards:3,
+  cards:[{id:'r20',n:'H_20xRJ45',ports:20,px:13000000},{id:'r16',n:'H_16xRJ45+2xfiber',ports:16,px:10400000}]},
  {id:'ns-mx2000p',brand:'NovaStar',model:'MX2000 Pro',total:35380000,ports:8,pp:4423680,pt:'10G fiber',v:0},
  {id:'ns-mx6000p',brand:'NovaStar',model:'MX6000 Pro',total:141000000,ports:32,pp:4423680,pt:'10G fiber',v:0},
  {id:'ns-mctrl300',brand:'NovaStar',model:'MCTRL300',total:1300000,ports:2,pp:650000,pt:'GbE',v:1},
@@ -2062,7 +2067,29 @@ function unitOf(sn){
   const U=units();
   return U.find(u=>sn&&u.id===sn.procRef) || U[0] || null;
 }
-function unitProc(u){ return (u&&procById(u.procId))||NOPROC; }
+/* a modular chassis (H5) is sized by the output cards fitted in it; each screen on it
+   picks one card, and its runs land on that card's ports */
+function unitProc(u){
+  const b=(u&&procById(u.procId))||NOPROC;
+  if(!b.cards) return b;
+  const ct=b.cards.find(c=>c.id===u.cardType)||b.cards[0], n=Math.max(1,Math.min(b.maxCards,u.cards|0||b.maxCards));
+  return Object.assign({},b,{ports:n*ct.ports,total:n*ct.px,cardPorts:ct.ports,ncards:n,cardName:ct.n});
+}
+const cardOf=s=>{ const pr=procOf(s); return pr.ncards?Math.max(1,Math.min(pr.ncards,s.card|0||1)):0; };
+function cardLoad(u,c,except){
+  const seen=new Set(); let n=0;
+  S.screens.forEach(sn=>{ if(unitOf(sn)!==u||sn===except||cardOf(sn)!==c) return; n++;
+    sn.runs.forEach((r,i)=>{ if(runInUse(sn,r)) seen.add(i); }); });
+  return {used:seen.size,screens:n};
+}
+/* the emptiest card on a unit: fewest ports taken, then fewest screens */
+function freeCard(u,except){
+  const pr=unitProc(u); if(!pr.ncards) return 0;
+  let best=1, bl=null;
+  for(let c=1;c<=pr.ncards;c++){ const L=cardLoad(u,c,except);
+    if(!bl||L.used<bl.used||(L.used===bl.used&&L.screens<bl.screens)){ best=c; bl=L; } }
+  return best;
+}
 const procOfUnit=unitProc;
 function unitLabel(u){
   if(!u) return 'No processor';
@@ -2081,8 +2108,9 @@ function addUnit(procId,name){
 const runInUse=(sn,r)=>!!(LT(sn,r).length||isBackupRun(sn,r));
 function portOwner(u,i,except){
   if(!u) return null;
+  const c=except?cardOf(except):0;
   for(const sn of S.screens){
-    if(unitOf(sn)!==u||sn===except) continue;
+    if(unitOf(sn)!==u||sn===except||(c&&cardOf(sn)!==c)) continue;
     const r=sn.runs[i];
     if(r&&runInUse(sn,r)) return sn;
   }
@@ -2092,7 +2120,7 @@ function portAlloc(){
   const map={};
   S.screens.forEach(sn=>{
     const u=unitOf(sn); if(!u) return;
-    sn.runs.forEach((r,i)=>{ if(runInUse(sn,r)) map[sn.id+'|'+r.id]={u,port:i+1}; });
+    sn.runs.forEach((r,i)=>{ if(runInUse(sn,r)) map[sn.id+'|'+r.id]={u,port:i+1,card:cardOf(sn)}; });
   });
   return map;
 }
@@ -2101,8 +2129,9 @@ function unitLoad(u){
   S.screens.forEach(sn=>{
     if(unitOf(sn)!==u) return;
     sn.runs.forEach((r,i)=>{
-      if(!runInUse(sn,r)||seen.has(i)) return;
-      seen.add(i); used++; px+=runCalc(sn,r).px;
+      const k=cardOf(sn)+':'+i;
+      if(!runInUse(sn,r)||seen.has(k)) return;
+      seen.add(k); used++; px+=runCalc(sn,r).px;
     });
   });
   const pr=unitProc(u);
@@ -2112,18 +2141,19 @@ function unitLoad(u){
 function procUnits(s){ return 1; }
 function portOf(s,ch){
   const man=(s.portMap||{})[ch.id];
-  if(man) return {port:man.p,u:unitOf(s),manual:true};
+  if(man) return {port:man.p,u:unitOf(s),card:cardOf(s),manual:true};
   return portAlloc()[s.id+'|'+ch.id]||null;
 }
 /* a run is named for the port it actually lands on */
 function runName(s,ch){ return ch.name; }
 function portLabel(s,ch){
   const q=portOf(s,ch); if(!q) return '';
-  return `${unitLabel(q.u)} · Port ${q.port}`;
+  return `${unitLabel(q.u)} · ${q.card?'Card '+q.card+' · ':''}Port ${q.port}`;
 }
 function portShort(s,ch){
   const q=portOf(s,ch); if(!q) return '';
-  return units().length>1?`${unitLabel(q.u)} P${q.port}`:`Port ${q.port}`;
+  const pre=units().length>1?unitLabel(q.u)+' ':'';
+  return q.card?`${pre}Card ${q.card} P${q.port}`:pre?`${pre}P${q.port}`:`Port ${q.port}`;
 }
 const bkOf=s=>(s.backup||(s.backup={mode:'none',pairs:{},procId:''}));
 const backupFor=(s,ch)=>{const id=bkOf(s).pairs[ch.id];return id?s.runs.find(r=>r.id===id):null;};
@@ -2320,7 +2350,7 @@ function sbox(s){
   const nameW=Math.min(420,textW(s.name||'',`600 12px ${FS}`)*.9+PAD*2+18);   /* the card grows so its name fits */
   const w=Math.max(gw+PAD*2,132,nameW);
   const perRow=Math.max(1,Math.floor((w-PAD*2)/168));
-  const wantLeg=XO?XO.legend:o.detail!=='clean';
+  const wantLeg=XO?XO.legend:false;   /* the run legend is for exports; on the canvas it pushed cards into each other */
   const groups=wantLeg?legendGroups(s,o.showPower,o.showData):[];
   const leg=legendSize(groups,perRow);
   return {p,tw,th,gw,gh,leg,perRow,w,h:HEADH+PAD+gh+PAD+leg};
@@ -2923,7 +2953,7 @@ function drawScreen(ctx,s,b,sp,sd,isActive){
   const o=opt(), p=b.p, det=o.detail, dual=sp&&sd;
   const showNums=XO?XO.nums:det!=='clean';
   const showHops=XO?XO.hops:det==='full';
-  const showLeg =XO?XO.legend:det!=='clean';
+  const showLeg =XO?XO.legend:false;            /* canvas stays clean: the sidebar lists the runs */
   const showRefs=XO?XO.refs:true;
 
   const FR=PRINT?6:10;                                   /* rounded screen cards */
@@ -3788,7 +3818,20 @@ function setOpt(f,v){
   if((f==='volts'||f==='breaker')&&!(v>0)) return;   /* blank or zero while typing: keep the last good value */
   S.opt[f]=v; syncForm(); redraw(); renderSide(); save();
 }
-function setScreenUnit(id){ pushUndo('processor assignment'); sc().procRef=id; syncForm(); renderSlots(); renderSide(); redraw(); save(); }
+function setScreenUnit(id){ pushUndo('processor assignment'); sc().procRef=id; sc().card=freeCard(unitOf(sc()),sc()); syncForm(); renderSlots(); renderSide(); redraw(); save(); }
+/* which output card of a modular processor this screen's runs come off */
+function setScreenCard(c){
+  const s=sc(), u=unitOf(s); pushUndo('output card'); s.card=c;
+  const clash=s.runs.some((r,i)=>runInUse(s,r)&&portOwner(u,i,s)), note=clash?movePorts(s):'';   /* shift onto that card's free ports */
+  syncForm(); renderSlots(); renderSide(); redraw(); save();
+  setStatus(`Feeds from card ${cardOf(s)}`+note);
+}
+function setUnitCards(id,f,v){
+  const u=units().find(x=>x.id===id); if(!u) return;
+  pushUndo('output cards'); u[f]=v;
+  if(f==='cards') S.screens.forEach(x=>{ if(unitOf(x)===u&&(x.card|0)>v){ x.card=freeCard(u,x); movePorts(x); } });   /* off a card that was pulled */
+  syncForm(); renderSlots(); renderSide(); redraw(); save();
+}
 function newUnit(){
   pushUndo('add processor');
   const cur0=unitOf(sc()), u=addUnit(cur0?cur0.procId:'none');
@@ -3839,6 +3882,11 @@ function renderUnits(){
       <button class="u-model ${none?'need':''}" onclick="event.stopPropagation();pickUnitModel('${u.id}')">
         ${none?'Choose a model…':escp(pr.brand+' '+pr.model)+' · '+pr.ports+' ports'}
         <span>change</span></button>
+      ${pr.ncards?`<div class="u-cards" onclick="event.stopPropagation()">
+        <select title="Output cards fitted" onchange="setUnitCards('${u.id}','cards',+this.value)">
+          ${Array.from({length:pr.maxCards},(_,k)=>`<option value="${k+1}" ${pr.ncards===k+1?'selected':''}>${k+1} output card${k?'s':''}</option>`).join('')}</select>
+        <select title="Output card type" onchange="setUnitCards('${u.id}','cardType',this.value)">
+          ${pr.cards.map(c=>`<option value="${c.id}" ${pr.cardName===c.n?'selected':''}>${escp(c.n)}</option>`).join('')}</select></div>`:''}
       ${L.ports?`<div class="u-trk"><div class="u-fil" style="width:${pct}%;background:${bad?'var(--bad)':'var(--ac)'}"></div></div>`:''}
       ${many?`<div class="u-sub">${escp(mine.length?'feeds '+mine.join(', '):'no screens yet')}</div>`:''}
       ${notes.length?`<div class="u-bk">${notes.join(' · ')}</div>`:''}
@@ -4093,7 +4141,7 @@ function needScreen(){ if(S.screens.length) return false; setStatus('Nothing her
 function startScreen(ns){
   const u=units()[0];
   ns.panelId=S.defPanel||''; ns.feed=S.defFeed||'auto';
-  if(u){ ns.procRef=u.id; ns.procId=u.procId; }
+  if(u){ ns.procRef=u.id; ns.procId=u.procId; ns.card=freeCard(u,ns); }
   return ns;
 }
 function nextSpot(){
@@ -4114,6 +4162,7 @@ function addScreen(){
   const ns=blankScreen(S.screens.length+1,p.x,p.y);
   if(!src) startScreen(ns);
   else if(src.panelId){ ns.panelId=src.panelId; ns.procId=src.procId; ns.procRef=src.procRef; ns.feed=src.feed; }
+  if(ns.procRef) ns.card=freeCard(unitOf(ns),ns);
   S.screens.push(ns);
   focusIdx=null; document.getElementById('focusBar').classList.add('hide');
   document.getElementById('focusBtn').classList.remove('on');
@@ -4140,7 +4189,13 @@ function dupScreen(){
 function movePorts(sn){
   const u=unitOf(sn), usedIdx=sn.runs.map((r,i)=>runInUse(sn,r)?i:-1).filter(i=>i>=0);
   if(!usedIdx.length) return '';
-  const free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  const nc=unitProc(u).ncards||0, home=cardOf(sn);
+  let free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  for(let c=1;c<=nc&&free.length<usedIdx.length;c++){   /* modular processor: try its other cards */
+    if(c===home) continue; sn.card=c;
+    free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  }
+  if(nc&&free.length<usedIdx.length) sn.card=home;
   const fresh=makeSlots('data');
   if(free.length<usedIdx.length){
     sn.runs=fresh; sn.backup.pairs={};
@@ -4150,7 +4205,7 @@ function movePorts(sn){
   usedIdx.forEach((i,k)=>{ fresh[free[k]].tiles=sn.runs[i].tiles; map[sn.runs[i].id]=fresh[free[k]].id; });
   const pairs={}; Object.entries(sn.backup.pairs||{}).forEach(([a,b])=>{ if(map[a]&&map[b]) pairs[map[a]]=map[b]; });
   sn.runs=fresh; sn.backup.pairs=pairs;
-  return ` · data runs moved to ports ${free[0]+1}–${free[usedIdx.length-1]+1}`;
+  return ` · data runs moved to ${nc?'card '+cardOf(sn)+' ':''}ports ${free[0]+1}–${free[usedIdx.length-1]+1}`;
 }
 function delScreen(){
   if(needScreen()) return;
@@ -4259,16 +4314,17 @@ function renderSlots(){
       :bkMode(sc())==='port'?(Object.keys(bk.pairs).length+' port pair'+(Object.keys(bk.pairs).length===1?'':'s')+' configured'):'No backup configured');
   }
   if(mode!=='power'&&mode!=='data') return;
-  const s=sc(), list=chains(s,mode);
+  const s=sc(), list=chains(s,mode), ct=document.getElementById('chainTitle');
+  if(ct) ct.textContent=mode==='power'?'Pick a circuit':'Pick a port'+(cardOf(s)?' \u00b7 Card '+cardOf(s):'');
   document.getElementById('slots').innerHTML=list.map((ch,i)=>{
     const n=LT(s,ch).length, hidden=ch.tiles.length-n, bk=mode==='data'&&isBackupRun(s,ch);
     const owner=mode==='data'?portOwner(unitOf(s),i,s):null;
     if(owner) return `<div class="slot taken" title="Port ${i+1} is already used on ${escp(owner.name)}">
       ${escp(ch.name)}</div>`;
-    const cap=mode==='data'?(unitProc(unitOf(s)).ports||0):0;
+    const upr=unitProc(unitOf(s)), cap=mode==='data'?(upr.cardPorts||upr.ports||0):0;
     const beyond=cap&&i>=cap;
     return `<div class="slot ${n?'used':''} ${active[mode]===i?'on':''} ${beyond?'beyond':''}" style="${bk?'opacity:.6;border-style:dashed':''}"
-      onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?' — beyond this processor\u2019s port count':''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
+      onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?(upr.cardPorts?' — beyond this card\u2019s port count':' — beyond this processor\u2019s port count'):''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
       ${escp(ch.name)}${bk?'<span class="n">bk</span>':''}
       <span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span></div>`;
   }).join('');
@@ -4365,6 +4421,14 @@ function syncForm(){
   }
   renderUnits();
   const uw=document.getElementById('scUnitWrap'); if(uw) uw.style.display=units().length>1?'':'none';
+  const cw=document.getElementById('scCardWrap'), cs=document.getElementById('scCard');
+  if(cw){
+    cw.style.display=sc()&&prU.ncards?'':'none';
+    if(sc()&&prU.ncards){ const u=unitOf(s);
+      cs.innerHTML=Array.from({length:prU.ncards},(_,k)=>{ const L=cardLoad(u,k+1,s);
+        return `<option value="${k+1}">Card ${k+1}${L.screens?` · ${L.used}/${prU.cardPorts} ports on other screens`:''}</option>`; }).join('');
+      cs.value=cardOf(s); }
+  }
   const rk=document.getElementById('procPick');
   rk.innerHTML=pr
     ? `<span class="t">${escp((pr.brand?pr.brand+' ':'')+pr.model)}</span><span class="s">${pr.total?(pr.ports+' ports · '+pxN(portCap(pr))+' px each · '+bitDepth()+'-bit'):'no capacity check'}</span>`
@@ -6234,7 +6298,7 @@ const scrW=s=>{ const p=panelById(s.panelId); return p?s.cols*p.pw:0; };
 const scrH=s=>{ const p=panelById(s.panelId); return p?s.rows*p.ph:0; };
 const scrRuns=s=>s.runs.filter(r=>runInUse(s,r)).length;
 function pmCapPx(u){ const pr=unitProc(u); const c=(pr&&pr.total)?procCap(pr):Infinity; return Math.min(c,pmOf().outPx); }
-function pmCapPorts(u){ const pr=unitProc(u); return (pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
+function pmCapPorts(u){ const pr=unitProc(u); return pr.ncards?pr.ports:(pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
 const fmtM=v=>(v/1e6).toFixed(2)+' M';
 function pmFitsOne(list,u){
   const pm=pmOf(); if(!list.length) return true;
@@ -6306,10 +6370,11 @@ function pmFixPorts(){
     S.screens.filter(x=>unitOf(x)===u).forEach(s=>{
       s.runs.forEach((r,i)=>{
         if(!runInUse(s,r)) return;
-        if(!taken.has(i)){ taken.add(i); return; }
-        const j=[...Array(SLOTS).keys()].find(k=>!taken.has(k)&&!runInUse(s,s.runs[k]));
+        const c=cardOf(s)+':';
+        if(!taken.has(c+i)){ taken.add(c+i); return; }
+        const j=[...Array(SLOTS).keys()].find(k=>!taken.has(c+k)&&!runInUse(s,s.runs[k]));
         if(j==null) return;
-        pmMoveRun(s,i,j); taken.add(j); moved++;
+        pmMoveRun(s,i,j); taken.add(c+j); moved++;
       });
     });
   });
@@ -7557,7 +7622,7 @@ function batchCreate(){
     if(!q){ q=blankScreen(1); S.screens.push(q); }
     q.name=names[i];
     q.cols=b.cols; q.rows=b.rows; q.panelId=panelId;
-    q.procRef=uu?uu.id:''; q.procId=uu?uu.procId:'none';
+    q.procRef=uu?uu.id:''; q.procId=uu?uu.procId:'none'; q.card=uu?freeCard(uu,q):0;
     if(!q.feed&&S.defFeed) q.feed=S.defFeed;
     made.push(q);
   });

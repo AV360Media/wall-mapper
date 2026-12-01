@@ -140,6 +140,8 @@
         <summary>Processor <span class="r" id="unitCount"></span></summary>
         <div class="f" id="scUnitWrap"><label>This screen feeds from</label>
           <select id="scUnit" onchange="setScreenUnit(this.value)"></select></div>
+        <div class="f" id="scCardWrap" style="display:none"><label>Output card</label>
+          <select id="scCard" onchange="setScreenCard(+this.value)"></select></div>
         <button class="picker" id="procPick" onclick="openLib('proc')" style="display:none"></button>
         <div class="warn" id="procWarn"></div>
         <div id="unitList" style="margin-top:8px"></div>
@@ -393,7 +395,7 @@
       <div class="f"><label>Detail level</label>
         <select id="vDetail" onchange="setOpt('detail',this.value)">
           <option value="clean">Clean — colors and arrows only</option>
-          <option value="standard">Standard — adds chain numbers and legend</option>
+          <option value="standard">Standard — adds chain numbers</option>
           <option value="full">Full — adds hop labels</option>
         </select></div>
       <div class="f" style="margin-top:8px"><label>Accent colour</label>

@@ -117,7 +117,7 @@ function batchCreate(){
     if(!q){ q=blankScreen(1); S.screens.push(q); }
     q.name=names[i];
     q.cols=b.cols; q.rows=b.rows; q.panelId=panelId;
-    q.procRef=uu?uu.id:''; q.procId=uu?uu.procId:'none';
+    q.procRef=uu?uu.id:''; q.procId=uu?uu.procId:'none'; q.card=uu?freeCard(uu,q):0;
     if(!q.feed&&S.defFeed) q.feed=S.defFeed;
     made.push(q);
   });

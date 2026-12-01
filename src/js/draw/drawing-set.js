@@ -101,7 +101,7 @@ function drawScreen(ctx,s,b,sp,sd,isActive){
   const o=opt(), p=b.p, det=o.detail, dual=sp&&sd;
   const showNums=XO?XO.nums:det!=='clean';
   const showHops=XO?XO.hops:det==='full';
-  const showLeg =XO?XO.legend:det!=='clean';
+  const showLeg =XO?XO.legend:false;            /* canvas stays clean: the sidebar lists the runs */
   const showRefs=XO?XO.refs:true;
 
   const FR=PRINT?6:10;                                   /* rounded screen cards */

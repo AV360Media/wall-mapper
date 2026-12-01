@@ -5,7 +5,7 @@ const scrW=s=>{ const p=panelById(s.panelId); return p?s.cols*p.pw:0; };
 const scrH=s=>{ const p=panelById(s.panelId); return p?s.rows*p.ph:0; };
 const scrRuns=s=>s.runs.filter(r=>runInUse(s,r)).length;
 function pmCapPx(u){ const pr=unitProc(u); const c=(pr&&pr.total)?procCap(pr):Infinity; return Math.min(c,pmOf().outPx); }
-function pmCapPorts(u){ const pr=unitProc(u); return (pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
+function pmCapPorts(u){ const pr=unitProc(u); return pr.ncards?pr.ports:(pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
 const fmtM=v=>(v/1e6).toFixed(2)+' M';
 function pmFitsOne(list,u){
   const pm=pmOf(); if(!list.length) return true;
@@ -77,10 +77,11 @@ function pmFixPorts(){
     S.screens.filter(x=>unitOf(x)===u).forEach(s=>{
       s.runs.forEach((r,i)=>{
         if(!runInUse(s,r)) return;
-        if(!taken.has(i)){ taken.add(i); return; }
-        const j=[...Array(SLOTS).keys()].find(k=>!taken.has(k)&&!runInUse(s,s.runs[k]));
+        const c=cardOf(s)+':';
+        if(!taken.has(c+i)){ taken.add(c+i); return; }
+        const j=[...Array(SLOTS).keys()].find(k=>!taken.has(c+k)&&!runInUse(s,s.runs[k]));
         if(j==null) return;
-        pmMoveRun(s,i,j); taken.add(j); moved++;
+        pmMoveRun(s,i,j); taken.add(c+j); moved++;
       });
     });
   });

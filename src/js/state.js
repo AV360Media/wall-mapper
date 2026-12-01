@@ -44,7 +44,29 @@ function unitOf(sn){
   const U=units();
   return U.find(u=>sn&&u.id===sn.procRef) || U[0] || null;
 }
-function unitProc(u){ return (u&&procById(u.procId))||NOPROC; }
+/* a modular chassis (H5) is sized by the output cards fitted in it; each screen on it
+   picks one card, and its runs land on that card's ports */
+function unitProc(u){
+  const b=(u&&procById(u.procId))||NOPROC;
+  if(!b.cards) return b;
+  const ct=b.cards.find(c=>c.id===u.cardType)||b.cards[0], n=Math.max(1,Math.min(b.maxCards,u.cards|0||b.maxCards));
+  return Object.assign({},b,{ports:n*ct.ports,total:n*ct.px,cardPorts:ct.ports,ncards:n,cardName:ct.n});
+}
+const cardOf=s=>{ const pr=procOf(s); return pr.ncards?Math.max(1,Math.min(pr.ncards,s.card|0||1)):0; };
+function cardLoad(u,c,except){
+  const seen=new Set(); let n=0;
+  S.screens.forEach(sn=>{ if(unitOf(sn)!==u||sn===except||cardOf(sn)!==c) return; n++;
+    sn.runs.forEach((r,i)=>{ if(runInUse(sn,r)) seen.add(i); }); });
+  return {used:seen.size,screens:n};
+}
+/* the emptiest card on a unit: fewest ports taken, then fewest screens */
+function freeCard(u,except){
+  const pr=unitProc(u); if(!pr.ncards) return 0;
+  let best=1, bl=null;
+  for(let c=1;c<=pr.ncards;c++){ const L=cardLoad(u,c,except);
+    if(!bl||L.used<bl.used||(L.used===bl.used&&L.screens<bl.screens)){ best=c; bl=L; } }
+  return best;
+}
 const procOfUnit=unitProc;
 function unitLabel(u){
   if(!u) return 'No processor';
@@ -63,8 +85,9 @@ function addUnit(procId,name){
 const runInUse=(sn,r)=>!!(LT(sn,r).length||isBackupRun(sn,r));
 function portOwner(u,i,except){
   if(!u) return null;
+  const c=except?cardOf(except):0;
   for(const sn of S.screens){
-    if(unitOf(sn)!==u||sn===except) continue;
+    if(unitOf(sn)!==u||sn===except||(c&&cardOf(sn)!==c)) continue;
     const r=sn.runs[i];
     if(r&&runInUse(sn,r)) return sn;
   }
@@ -74,7 +97,7 @@ function portAlloc(){
   const map={};
   S.screens.forEach(sn=>{
     const u=unitOf(sn); if(!u) return;
-    sn.runs.forEach((r,i)=>{ if(runInUse(sn,r)) map[sn.id+'|'+r.id]={u,port:i+1}; });
+    sn.runs.forEach((r,i)=>{ if(runInUse(sn,r)) map[sn.id+'|'+r.id]={u,port:i+1,card:cardOf(sn)}; });
   });
   return map;
 }
@@ -83,8 +106,9 @@ function unitLoad(u){
   S.screens.forEach(sn=>{
     if(unitOf(sn)!==u) return;
     sn.runs.forEach((r,i)=>{
-      if(!runInUse(sn,r)||seen.has(i)) return;
-      seen.add(i); used++; px+=runCalc(sn,r).px;
+      const k=cardOf(sn)+':'+i;
+      if(!runInUse(sn,r)||seen.has(k)) return;
+      seen.add(k); used++; px+=runCalc(sn,r).px;
     });
   });
   const pr=unitProc(u);
@@ -94,18 +118,19 @@ function unitLoad(u){
 function procUnits(s){ return 1; }
 function portOf(s,ch){
   const man=(s.portMap||{})[ch.id];
-  if(man) return {port:man.p,u:unitOf(s),manual:true};
+  if(man) return {port:man.p,u:unitOf(s),card:cardOf(s),manual:true};
   return portAlloc()[s.id+'|'+ch.id]||null;
 }
 /* a run is named for the port it actually lands on */
 function runName(s,ch){ return ch.name; }
 function portLabel(s,ch){
   const q=portOf(s,ch); if(!q) return '';
-  return `${unitLabel(q.u)} · Port ${q.port}`;
+  return `${unitLabel(q.u)} · ${q.card?'Card '+q.card+' · ':''}Port ${q.port}`;
 }
 function portShort(s,ch){
   const q=portOf(s,ch); if(!q) return '';
-  return units().length>1?`${unitLabel(q.u)} P${q.port}`:`Port ${q.port}`;
+  const pre=units().length>1?unitLabel(q.u)+' ':'';
+  return q.card?`${pre}Card ${q.card} P${q.port}`:pre?`${pre}P${q.port}`:`Port ${q.port}`;
 }
 const bkOf=s=>(s.backup||(s.backup={mode:'none',pairs:{},procId:''}));
 const backupFor=(s,ch)=>{const id=bkOf(s).pairs[ch.id];return id?s.runs.find(r=>r.id===id):null;};

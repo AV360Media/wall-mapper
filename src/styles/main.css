@@ -262,6 +262,8 @@ input[type=file]{display:none}
 .u-model:hover span{opacity:1}
 .u-model.need{color:var(--ac);font-weight:600}
 .u-model.need span{opacity:1;color:var(--ac)}
+.u-cards{display:grid;grid-template-columns:auto 1fr;gap:4px;margin:-3px 0 7px}
+.u-cards select{background:var(--elev);border:1px solid var(--line2);color:var(--tx);border-radius:4px;font:inherit;font-size:11px;padding:3px 4px;min-width:0}
 .unit .u-sub{margin:6px 0 0}
 aside .btn.ghost{border-color:var(--line);color:var(--tx2)}
 header{gap:8px;padding:8px 14px}

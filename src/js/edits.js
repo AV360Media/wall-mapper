@@ -35,7 +35,20 @@ function setOpt(f,v){
   if((f==='volts'||f==='breaker')&&!(v>0)) return;   /* blank or zero while typing: keep the last good value */
   S.opt[f]=v; syncForm(); redraw(); renderSide(); save();
 }
-function setScreenUnit(id){ pushUndo('processor assignment'); sc().procRef=id; syncForm(); renderSlots(); renderSide(); redraw(); save(); }
+function setScreenUnit(id){ pushUndo('processor assignment'); sc().procRef=id; sc().card=freeCard(unitOf(sc()),sc()); syncForm(); renderSlots(); renderSide(); redraw(); save(); }
+/* which output card of a modular processor this screen's runs come off */
+function setScreenCard(c){
+  const s=sc(), u=unitOf(s); pushUndo('output card'); s.card=c;
+  const clash=s.runs.some((r,i)=>runInUse(s,r)&&portOwner(u,i,s)), note=clash?movePorts(s):'';   /* shift onto that card's free ports */
+  syncForm(); renderSlots(); renderSide(); redraw(); save();
+  setStatus(`Feeds from card ${cardOf(s)}`+note);
+}
+function setUnitCards(id,f,v){
+  const u=units().find(x=>x.id===id); if(!u) return;
+  pushUndo('output cards'); u[f]=v;
+  if(f==='cards') S.screens.forEach(x=>{ if(unitOf(x)===u&&(x.card|0)>v){ x.card=freeCard(u,x); movePorts(x); } });   /* off a card that was pulled */
+  syncForm(); renderSlots(); renderSide(); redraw(); save();
+}
 function newUnit(){
   pushUndo('add processor');
   const cur0=unitOf(sc()), u=addUnit(cur0?cur0.procId:'none');
@@ -86,6 +99,11 @@ function renderUnits(){
       <button class="u-model ${none?'need':''}" onclick="event.stopPropagation();pickUnitModel('${u.id}')">
         ${none?'Choose a model…':escp(pr.brand+' '+pr.model)+' · '+pr.ports+' ports'}
         <span>change</span></button>
+      ${pr.ncards?`<div class="u-cards" onclick="event.stopPropagation()">
+        <select title="Output cards fitted" onchange="setUnitCards('${u.id}','cards',+this.value)">
+          ${Array.from({length:pr.maxCards},(_,k)=>`<option value="${k+1}" ${pr.ncards===k+1?'selected':''}>${k+1} output card${k?'s':''}</option>`).join('')}</select>
+        <select title="Output card type" onchange="setUnitCards('${u.id}','cardType',this.value)">
+          ${pr.cards.map(c=>`<option value="${c.id}" ${pr.cardName===c.n?'selected':''}>${escp(c.n)}</option>`).join('')}</select></div>`:''}
       ${L.ports?`<div class="u-trk"><div class="u-fil" style="width:${pct}%;background:${bad?'var(--bad)':'var(--ac)'}"></div></div>`:''}
       ${many?`<div class="u-sub">${escp(mine.length?'feeds '+mine.join(', '):'no screens yet')}</div>`:''}
       ${notes.length?`<div class="u-bk">${notes.join(' · ')}</div>`:''}

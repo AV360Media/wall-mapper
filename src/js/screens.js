@@ -6,7 +6,7 @@ function needScreen(){ if(S.screens.length) return false; setStatus('Nothing her
 function startScreen(ns){
   const u=units()[0];
   ns.panelId=S.defPanel||''; ns.feed=S.defFeed||'auto';
-  if(u){ ns.procRef=u.id; ns.procId=u.procId; }
+  if(u){ ns.procRef=u.id; ns.procId=u.procId; ns.card=freeCard(u,ns); }
   return ns;
 }
 function nextSpot(){
@@ -27,6 +27,7 @@ function addScreen(){
   const ns=blankScreen(S.screens.length+1,p.x,p.y);
   if(!src) startScreen(ns);
   else if(src.panelId){ ns.panelId=src.panelId; ns.procId=src.procId; ns.procRef=src.procRef; ns.feed=src.feed; }
+  if(ns.procRef) ns.card=freeCard(unitOf(ns),ns);
   S.screens.push(ns);
   focusIdx=null; document.getElementById('focusBar').classList.add('hide');
   document.getElementById('focusBtn').classList.remove('on');
@@ -53,7 +54,13 @@ function dupScreen(){
 function movePorts(sn){
   const u=unitOf(sn), usedIdx=sn.runs.map((r,i)=>runInUse(sn,r)?i:-1).filter(i=>i>=0);
   if(!usedIdx.length) return '';
-  const free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  const nc=unitProc(u).ncards||0, home=cardOf(sn);
+  let free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  for(let c=1;c<=nc&&free.length<usedIdx.length;c++){   /* modular processor: try its other cards */
+    if(c===home) continue; sn.card=c;
+    free=sn.runs.map((r,i)=>i).filter(i=>!portOwner(u,i,sn));
+  }
+  if(nc&&free.length<usedIdx.length) sn.card=home;
   const fresh=makeSlots('data');
   if(free.length<usedIdx.length){
     sn.runs=fresh; sn.backup.pairs={};
@@ -63,7 +70,7 @@ function movePorts(sn){
   usedIdx.forEach((i,k)=>{ fresh[free[k]].tiles=sn.runs[i].tiles; map[sn.runs[i].id]=fresh[free[k]].id; });
   const pairs={}; Object.entries(sn.backup.pairs||{}).forEach(([a,b])=>{ if(map[a]&&map[b]) pairs[map[a]]=map[b]; });
   sn.runs=fresh; sn.backup.pairs=pairs;
-  return ` · data runs moved to ports ${free[0]+1}–${free[usedIdx.length-1]+1}`;
+  return ` · data runs moved to ${nc?'card '+cardOf(sn)+' ':''}ports ${free[0]+1}–${free[usedIdx.length-1]+1}`;
 }
 function delScreen(){
   if(needScreen()) return;

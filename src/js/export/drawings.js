@@ -59,7 +59,8 @@ function drawGroup(ctx,list,measureOnly,only,n){
   const blkH=bs=>rowsOf(bs).reduce((a,r)=>a+Math.max(...r.map(b=>b.h)),0)+GG*(rowsOf(bs).length-1);
   const W=Math.max(...lys.map(ly=>blkW(B[ly])))+G*2;
   const name=`${list[0].name} – ${list[list.length-1].name}`;
-  const facts=[['Screens',`${list.length} matching`]].concat(screenFacts(list[0]).filter(f=>f[0]!=='Processor')
+  const same=list.every(s=>unitOf(s)===unitOf(list[0])&&cardOf(s)===cardOf(list[0]));   /* all on one card: say so once */
+  const facts=[['Screens',`${list.length} matching`]].concat(screenFacts(list[0]).filter(f=>same||(f[0]!=='Processor'&&f[0]!=='Output card'))
     .map(f=>['Tiles','Weight','Load'].includes(f[0])?[f[0]+' each',f[1]]:f));
   const PTF=`600 23px ${FD}`, tl=wrapLines(`${titleShow()} — ${name}`,W-G*2,PTF), ex=(tl.length-1)*27;
   const TIT=66+ex+factRows(facts.length,W-G*2)*FACT_ROW+22;

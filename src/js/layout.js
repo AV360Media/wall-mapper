@@ -14,9 +14,10 @@ function legendGroups(s,sp,sd){
       return {c:ch.color,dash:1,bw:runIdx(s,ch,false),over:k.pct>=100,
         short:`${ch.name}  ${LT(s,ch).length}t  ${(k.px/1000).toFixed(0)}k`,
         t:`${ch.name}   ${portShort(s,ch)}   ${LT(s,ch).length} tiles   ${(k.px/1000).toFixed(0)}k px`}; });
+    const cd=cardOf(s);                  /* which output card the runs go home to */
     if(it.length) g.push({title:units().length>1
-      ?`DATA \u2014 ${unitLabel(unitOf(s)).toUpperCase()} \u00b7 ${bitDepth()}-BIT`
-      :`DATA RUNS \u2014 MAIN \u00b7 ${bitDepth()}-BIT`,short:'DATA RUNS',items:it});
+      ?`DATA \u2014 ${unitLabel(unitOf(s)).toUpperCase()}${cd?' \u00b7 CARD '+cd:''} \u00b7 ${bitDepth()}-BIT`
+      :cd?`DATA RUNS \u2014 CARD ${cd} \u00b7 ${bitDepth()}-BIT`:`DATA RUNS \u2014 MAIN \u00b7 ${bitDepth()}-BIT`,short:cd?`CARD ${cd} DATA`:'DATA RUNS',items:it});
     const bk=bkOf(s), bit=[];
     if(bkMode(s)==='device') bit.push({c:C.violet,dash:2,
       t:`Every port mirrored on ${bkDeviceName(s)}`,

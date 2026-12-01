@@ -59,6 +59,7 @@ function screenFacts(s){
   if(wantWeight()) f.push(['Weight',lbFmt(t.lb)]);
   if(wantLoad()) f.push(['Load',`${(t.wMax/1000).toFixed(1)} kW max`]);
   f.push(['Processor',pr.id==='none'?'none':`${unitLabel(unitOf(s))} · ${pr.model}`]);
+  if(cardOf(s)) f.push(['Output card',`Card ${cardOf(s)} of ${pr.ncards} · ${pr.cardName}`]);
   if(pr.id!=='none') f.push(['Colour depth',`${bitDepth()}-bit`]);
   return f;
 }
@@ -123,7 +124,9 @@ function drawScreen(ctx,s,b,sp,sd,isActive){
     const segs=[`${p.brand} ${p.model}`,`${p.pitch}mm`,`${s.cols*p.pw}\u00d7${s.rows*p.ph} px`,
       `${ftIn(t.wmm)} \u00d7 ${ftIn(t.hmm)}`,`${t.tiles} tiles`];
     if(wantWeight()) segs.push(lbFmt(t.lb));
-    if(opt().showData&&units().length>1) segs.splice(1,0,unitLabel(unitOf(s)));
+    const cd=cardOf(s);                  /* the crew needs the output card first, so it is never trimmed */
+    if(opt().showData&&cd) segs.unshift((units().length>1?unitLabel(unitOf(s))+' ':'')+'Card '+cd);
+    else if(opt().showData&&units().length>1) segs.splice(1,0,unitLabel(unitOf(s)));
     const fit=fitMeta(ctx,segs,barW);
     fitTxt(ctx,fit.t,PAD,25,barW,fit.f,C.faint);
   } else {

@@ -46,6 +46,46 @@ function drawPair(ctx,s,measureOnly,only){   /* only: 'data' or 'power' draws th
   o.showPower=keep.p; o.showData=keep.d;
   return {w:W,h:H};
 }
+/* matching screens (banners on different ports) share one sheet: one title block, then every
+   screen in name order, data first, wrapped into n columns */
+function drawGroup(ctx,list,measureOnly,only,n){
+  const o=opt(), keep={p:o.showPower,d:o.showData}, G=30, CAP=15, GG=18;
+  const lys=only?[only]:['data','power'];
+  const bx=ly=>{ o.showPower=ly==='power'; o.showData=ly==='data'; return list.map(s=>sbox(s)); };
+  const B={}; lys.forEach(ly=>B[ly]=bx(ly));
+  n=Math.max(1,Math.min(n||list.length,list.length));
+  const rowsOf=bs=>{ const R=[]; for(let i=0;i<bs.length;i+=n) R.push(bs.slice(i,i+n)); return R; };
+  const blkW=bs=>Math.max(...rowsOf(bs).map(r=>r.reduce((a,b)=>a+b.w,0)+GG*(r.length-1)));
+  const blkH=bs=>rowsOf(bs).reduce((a,r)=>a+Math.max(...r.map(b=>b.h)),0)+GG*(rowsOf(bs).length-1);
+  const W=Math.max(...lys.map(ly=>blkW(B[ly])))+G*2;
+  const name=`${list[0].name} – ${list[list.length-1].name}`;
+  const facts=[['Screens',`${list.length} matching`]].concat(screenFacts(list[0]).filter(f=>f[0]!=='Processor')
+    .map(f=>['Tiles','Weight','Load'].includes(f[0])?[f[0]+' each',f[1]]:f));
+  const PTF=`600 23px ${FD}`, tl=wrapLines(`${titleShow()} — ${name}`,W-G*2,PTF), ex=(tl.length-1)*27;
+  const TIT=66+ex+factRows(facts.length,W-G*2)*FACT_ROW+22;
+  const H=TIT+lys.reduce((a,ly)=>a+blkH(B[ly])+CAP+G,0);
+  if(measureOnly){ o.showPower=keep.p; o.showData=keep.d; return {w:W,h:H}; }
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  tl.forEach((l,i)=>fitTxt(ctx,l,G,28+i*27,W-G*2,PTF,C.head));
+  if(titleVenue()) fitTxt(ctx,titleVenue(),G,46+ex,W-G*2,`500 10.5px ${FS}`,C.sub);
+  drawFacts(ctx,G,(titleVenue()?72:58)+ex,W-G*2,facts);
+  drawStamp(ctx,G,W-G,TIT-16);
+  ctx.strokeStyle=C.line; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(G,TIT-12); ctx.lineTo(W-G,TIT-12); ctx.stroke();
+  let y=TIT;
+  lys.forEach(ly=>{
+    capTxt(ctx,ly==='data'?'Data':'Power',G,y+10,9,ly==='data'?C.dataAcc:C.warn);
+    o.showPower=ly==='power'; o.showData=ly==='data';
+    let yy=y+CAP;
+    rowsOf(list.map((s,i)=>({s,b:B[ly][i]}))).forEach(r=>{
+      let x=G; r.forEach(({s,b})=>{ ctx.save(); ctx.translate(x,yy); drawScreen(ctx,s,b,ly==='power',ly==='data',false); ctx.restore(); x+=b.w+GG; });
+      yy+=Math.max(...r.map(q=>q.b.h))+GG;
+    });
+    y+=blkH(B[ly])+CAP+G;
+  });
+  o.showPower=keep.p; o.showData=keep.d;
+  return {w:W,h:H};
+}
 function pairCanvas(s){
   return renderToCanvas(ctx=>drawPair(ctx,s,true),ctx=>drawPair(ctx,s,false));
 }
@@ -72,7 +112,7 @@ function openExport(){
   g('exDate').value=expDraft.date||'';
   g('exRev').value=expDraft.rev||'';
   [['exPSet','pSet'],['exPScreens','pScreens'],['exPSummary','pSummary'],['exPCable','pCable'],['exPPix','pPix'],
-   ['exPower','power'],['exNums','nums'],['exRefs','refs'],['exLegend','legend'],['exHops','hops'],
+   ['exPower','power'],['exGroup','group'],['exNums','nums'],['exRefs','refs'],['exLegend','legend'],['exHops','hops'],
    ['exBackup','backup'],['exWeight','weight'],['exLoad','load'],['exCover','cover'],['exBW','bw']]
     .forEach(([id,k])=>{ g(id).checked=!!expDraft[k]; g(id).onchange=()=>{expDraft[k]=g(id).checked; exNote();}; });
   [['exPaper','paper'],['exOrient','orient']].forEach(([id,k])=>{ g(id).value=expDraft[k]; g(id).onchange=()=>{expDraft[k]=g(id).value; exNote();}; });

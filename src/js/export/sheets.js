@@ -29,7 +29,23 @@ function pdfSheets(o){
     L.push({t:`Set overview — ${ly==='data'?'Data':'Power'}`,d:{w:setW(B)+SETGAP*2,h:B.h+titleH(ly)+SETGAP},paint:ctx=>drawSet(ctx,{layer:ly})});
   });
   if(o.pSet&&S.screens.some(bent)) L.push({t:'Plan view',d:drawPlan(null,true),paint:ctx=>drawPlan(ctx,false)});
+  /* matching screens (same panel and size, names like RB1 RB2) go on one sheet */
+  const stem=n=>n.replace(/(\s+[a-z]|\s*\d+|\s+(left|right))$/i,'').trim().toLowerCase();
+  const nat=(a,b)=>a.name.replace(/\s+/g,'').localeCompare(b.name.replace(/\s+/g,''),undefined,{numeric:true});
+  const grouped=new Set(), gsheet=new Map();
+  if(o.pScreens&&o.group!==false){
+    const F=new Map();
+    S.screens.filter(s=>panelById(s.panelId)).forEach(s=>{ const k=[s.panelId,s.cols,s.rows,stem(s.name)].join('|'); if(!F.has(k)) F.set(k,[]); F.get(k).push(s); });
+    F.forEach(list=>{ if(list.length<2) return; list.sort(nat); list.forEach(s=>grouped.add(s));
+      const only=o.power===false?'data':null;
+      let best=null;                               /* the column count that prints largest */
+      for(let n=1;n<=list.length;n++){ const d=drawGroup(null,list,true,only,n), pg=pageFor(d,o); if(!best||pg.k>best.pg.k*1.02) best={n,d,pg}; }
+      const t=`${list[0].name} – ${list[list.length-1].name}`;
+      gsheet.set(list[0],{t:`${t} — ${only?'Data':'Data + Power'}`,d:best.d,pg:best.pg,paint:ctx=>drawGroup(ctx,list,false,only,best.n)});
+    });
+  }
   if(o.pScreens) S.screens.forEach(s=>{
+    if(grouped.has(s)){ if(gsheet.has(s)) L.push(gsheet.get(s)); return; }
     const d=drawPair(null,s,true), pg=pageFor(d,o), b=sbox(s);
     /* a wall too big to read as a pair gets a sheet per layer; every sheet still shows the whole screen */
     if(o.power===false||(b.p&&s.cols*s.rows>1&&Math.min(pg.k,1.6)*b.tw<SH.minTile)){

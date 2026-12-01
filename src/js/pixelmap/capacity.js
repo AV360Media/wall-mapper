@@ -4,13 +4,18 @@ const scrPx=s=>{ const p=panelById(s.panelId); return p?s.cols*p.pw*s.rows*p.ph:
 const scrW=s=>{ const p=panelById(s.panelId); return p?s.cols*p.pw:0; };
 const scrH=s=>{ const p=panelById(s.panelId); return p?s.rows*p.ph:0; };
 const scrRuns=s=>s.runs.filter(r=>runInUse(s,r)).length;
-function pmCapPx(u){ const pr=unitProc(u); const c=(pr&&pr.total)?procCap(pr):Infinity; return Math.min(c,pmOf().outPx); }
-function pmCapPorts(u){ const pr=unitProc(u); return pr.ncards?pr.ports:(pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
+/* A modular chassis (H5) takes its own input per output card, so with a card given
+   the limits are that card's, not one input for the whole processor. */
+function pmCapPx(u,c){ const pr=unitProc(u);
+  const cap=c&&pr.ncards?Math.round(pr.cardPx*bitFactor()):(pr&&pr.total)?procCap(pr):Infinity;
+  return Math.min(cap,pmOf().outPx); }
+function pmCapPorts(u,c){ const pr=unitProc(u); return c&&pr.ncards?pr.cardPorts:(pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
+const cardName=(u,c)=>c?`${unitLabel(u)} card ${c}`:unitLabel(u);
 const fmtM=v=>(v/1e6).toFixed(2)+' M';
-function pmFitsOne(list,u){
+function pmFitsOne(list,u,c){
   const pm=pmOf(); if(!list.length) return true;
-  if(list.reduce((a,x)=>a+scrPx(x),0)>pmCapPx(u)) return false;
-  if(list.reduce((a,x)=>a+scrRuns(x),0)>pmCapPorts(u)) return false;
+  if(list.reduce((a,x)=>a+scrPx(x),0)>pmCapPx(u,c)) return false;
+  if(list.reduce((a,x)=>a+scrRuns(x),0)>pmCapPorts(u,c)) return false;
   const pk=pmPackBlocks(list.map((x,i)=>({w:scrW(x),h:scrH(x),i})),pm.outW,pm.outH);
   return !!pk&&pk.W*pk.H<=pm.outPx;
 }
@@ -19,11 +24,11 @@ function pmAudit(){
   const pm=pmOf(), out=[];
   S.screens.forEach(s=>{
     if(!panelById(s.panelId)) return;
-    const u=unitOf(s), cap=pmCapPx(u), ports=pmCapPorts(u), why=[];
+    const u=unitOf(s), c=cardOf(s), cap=pmCapPx(u,c), ports=pmCapPorts(u,c), why=[];
     const nW=Math.ceil(scrW(s)/pm.outW), nP=Math.ceil(scrPx(s)/cap), nR=Math.ceil(scrRuns(s)/ports);
     if(nW>1) why.push(`${scrW(s)} px wide, an output takes ${pm.outW}`);
-    if(nP>1) why.push(`${fmtM(scrPx(s))} px, one ${unitProc(u).model||'processor'} takes ${fmtM(cap)}`);
-    if(nR>1) why.push(`${scrRuns(s)} data runs, one processor has ${ports} ports`);
+    if(nP>1) why.push(`${fmtM(scrPx(s))} px, one ${c?'output card':unitProc(u).model||'processor'} takes ${fmtM(cap)}`);
+    if(nR>1) why.push(`${scrRuns(s)} data runs, one ${c?'output card':'processor'} has ${ports} ports`);
     const n=Math.min(Math.max(nW,nP,nR),s.cols);
     if(n>1) out.push({kind:'split',id:s.id,n,title:`${(s.name||'Screen').trim()} is too big for one processor`,
       detail:why.join(' · ')+`. Split it into ${n} sections, each on its own processor.`});
@@ -32,7 +37,20 @@ function pmAudit(){
   });
   const splitIds=new Set(out.filter(i=>i.kind==='split').map(i=>i.id));
   units().forEach(u=>{
-    const ss=S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId));
+    const all=S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)), pr=unitProc(u);
+    if(pr.ncards){                                 /* each card is its own input: check them one by one */
+      for(let c=1;c<=pr.ncards;c++){
+        const ss=all.filter(x=>cardOf(x)===c);
+        if(!ss.length||ss.some(x=>splitIds.has(x.id))||pmFitsOne(ss,u,c)) continue;
+        const px=ss.reduce((a,x)=>a+scrPx(x),0), runs=ss.reduce((a,x)=>a+scrRuns(x),0), why=[];
+        if(px>pmCapPx(u,c)) why.push(`${fmtM(px)} px against ${fmtM(pmCapPx(u,c))}`);
+        if(runs>pmCapPorts(u,c)) why.push(`${runs} data runs against ${pmCapPorts(u,c)} ports`);
+        if(!why.length) why.push(`its screens don't fit one ${pm.outW} × ${pm.outH} output`);
+        out.push({kind:'note',title:`${cardName(u,c)} is overloaded`,detail:why.join(' · ')+'. Move a screen to another output card.'});
+      }
+      return;
+    }
+    const ss=all;
     if(!ss.length||ss.some(x=>splitIds.has(x.id))||pmFitsOne(ss,u)) return;
     const px=ss.reduce((a,x)=>a+scrPx(x),0), runs=ss.reduce((a,x)=>a+scrRuns(x),0);
     const why=[];
@@ -221,8 +239,8 @@ function pmBuild(){
 
   /* group by processor: one processor = one input = one output region */
   const G=new Map();
-  L.forEach(o=>{ const key=o.unit?o.unit.id:'s:'+o.id;
-    if(!G.has(key)) G.set(key,{key,unit:o.unit,items:[],name:o.unit?unitLabel(o.unit):o.name});
+  L.forEach(o=>{ const c=o.unit?cardOf(o.s):0, key=o.unit?o.unit.id+(c?':'+c:''):'s:'+o.id;   /* an H5 card is its own input */
+    if(!G.has(key)) G.set(key,{key,unit:o.unit,card:c,items:[],name:o.unit?cardName(o.unit,c):o.name});
     G.get(key).items.push(o); });
   const groups=[...G.values()];
   groups.forEach(g=>{
@@ -236,7 +254,7 @@ function pmBuild(){
       g.items.forEach(o=>{ if(x>0&&x+o.W>pm.outW){ y+=rh; x=0; rh=0; } o.lx=x; o.ly=y; x+=o.W; rh=Math.max(rh,o.H); W=Math.max(W,x); });
       g.W=W; g.H=y+rh;
     }
-    g.order=g.unit?units().indexOf(g.unit):900+L.indexOf(g.items[0]);
+    g.order=g.unit?units().indexOf(g.unit)*10+(g.card||0):900+L.indexOf(g.items[0]);
     g.over=g.W>pm.outW||g.H>pm.outH||g.W*g.H>pm.outPx;
   });
   /* place groups into outputs: manual choices first, then biggest first */

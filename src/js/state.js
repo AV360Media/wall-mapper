@@ -50,7 +50,7 @@ function unitProc(u){
   const b=(u&&procById(u.procId))||NOPROC;
   if(!b.cards) return b;
   const ct=b.cards.find(c=>c.id===u.cardType)||b.cards[0], n=Math.max(1,Math.min(b.maxCards,u.cards|0||b.maxCards));
-  return Object.assign({},b,{ports:n*ct.ports,total:n*ct.px,cardPorts:ct.ports,ncards:n,cardName:ct.n});
+  return Object.assign({},b,{ports:n*ct.ports,total:n*ct.px,cardPorts:ct.ports,cardPx:ct.px,ncards:n,cardName:ct.n});
 }
 const cardOf=s=>{ const pr=procOf(s); return pr.ncards?Math.max(1,Math.min(pr.ncards,s.card|0||1)):0; };
 function cardLoad(u,c,except){

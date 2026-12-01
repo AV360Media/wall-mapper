@@ -5,7 +5,7 @@ let view={k:1,x:0,y:0}, libKind='panel', spaceDown=false;
 let focusIdx=null, prevView=null, dragGuides=[];
 let XO=null, expDraft=null;      /* XO = export overrides, only set while rendering a PDF */
 const defExp=()=>({show:'',venue:'',author:'',date:'',rev:'',
-  pSet:true,pScreens:true,pSummary:true,pCable:true,
+  pSet:true,pScreens:true,power:true,pSummary:true,pCable:true,
   nums:true,refs:true,legend:true,hops:false,backup:true,weight:true,load:true,
   paper:'letter',orient:'auto',cover:true,bw:false});
 const expOf=()=>(S.exp=Object.assign(defExp(),S.exp||{}));

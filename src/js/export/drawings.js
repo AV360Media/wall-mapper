@@ -72,7 +72,7 @@ function openExport(){
   g('exDate').value=expDraft.date||'';
   g('exRev').value=expDraft.rev||'';
   [['exPSet','pSet'],['exPScreens','pScreens'],['exPSummary','pSummary'],['exPCable','pCable'],['exPPix','pPix'],
-   ['exNums','nums'],['exRefs','refs'],['exLegend','legend'],['exHops','hops'],
+   ['exPower','power'],['exNums','nums'],['exRefs','refs'],['exLegend','legend'],['exHops','hops'],
    ['exBackup','backup'],['exWeight','weight'],['exLoad','load'],['exCover','cover'],['exBW','bw']]
     .forEach(([id,k])=>{ g(id).checked=!!expDraft[k]; g(id).onchange=()=>{expDraft[k]=g(id).checked; exNote();}; });
   [['exPaper','paper'],['exOrient','orient']].forEach(([id,k])=>{ g(id).value=expDraft[k]; g(id).onchange=()=>{expDraft[k]=g(id).value; exNote();}; });

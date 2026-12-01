@@ -23,7 +23,8 @@ function pageFor(d,o){
 /* the drawing list, in sheet order. Nothing is painted here, so the export dialog can count it */
 function pdfSheets(o){
   const L=[];
-  if(o.pSet&&S.screens.length>1) ['data','power'].forEach(ly=>{
+  const lys=o.power===false?['data']:['data','power'];   /* power can be left off the mapping sheets */
+  if(o.pSet&&S.screens.length>1) lys.forEach(ly=>{
     const B=setBounds();
     L.push({t:`Set overview — ${ly==='data'?'Data':'Power'}`,d:{w:setW(B)+SETGAP*2,h:B.h+titleH(ly)+SETGAP},paint:ctx=>drawSet(ctx,{layer:ly})});
   });
@@ -31,8 +32,8 @@ function pdfSheets(o){
   if(o.pScreens) S.screens.forEach(s=>{
     const d=drawPair(null,s,true), pg=pageFor(d,o), b=sbox(s);
     /* a wall too big to read as a pair gets a sheet per layer; every sheet still shows the whole screen */
-    if(b.p&&s.cols*s.rows>1&&Math.min(pg.k,1.6)*b.tw<SH.minTile){
-      ['data','power'].forEach(ly=>{ const d1=drawPair(null,s,true,ly);
+    if(o.power===false||(b.p&&s.cols*s.rows>1&&Math.min(pg.k,1.6)*b.tw<SH.minTile)){
+      lys.forEach(ly=>{ const d1=drawPair(null,s,true,ly);
         L.push({t:`${s.name} — ${ly==='data'?'Data':'Power'}`,d:d1,pg:pageFor(d1,o),paint:ctx=>drawPair(ctx,s,false,ly)}); });
       return;
     }

@@ -2315,9 +2315,10 @@ function legendGroups(s,sp,sd){
       return {c:ch.color,dash:1,bw:runIdx(s,ch,false),over:k.pct>=100,
         short:`${ch.name}  ${LT(s,ch).length}t  ${(k.px/1000).toFixed(0)}k`,
         t:`${ch.name}   ${portShort(s,ch)}   ${LT(s,ch).length} tiles   ${(k.px/1000).toFixed(0)}k px`}; });
+    const cd=cardOf(s);                  /* which output card the runs go home to */
     if(it.length) g.push({title:units().length>1
-      ?`DATA \u2014 ${unitLabel(unitOf(s)).toUpperCase()} \u00b7 ${bitDepth()}-BIT`
-      :`DATA RUNS \u2014 MAIN \u00b7 ${bitDepth()}-BIT`,short:'DATA RUNS',items:it});
+      ?`DATA \u2014 ${unitLabel(unitOf(s)).toUpperCase()}${cd?' \u00b7 CARD '+cd:''} \u00b7 ${bitDepth()}-BIT`
+      :cd?`DATA RUNS \u2014 CARD ${cd} \u00b7 ${bitDepth()}-BIT`:`DATA RUNS \u2014 MAIN \u00b7 ${bitDepth()}-BIT`,short:cd?`CARD ${cd} DATA`:'DATA RUNS',items:it});
     const bk=bkOf(s), bit=[];
     if(bkMode(s)==='device') bit.push({c:C.violet,dash:2,
       t:`Every port mirrored on ${bkDeviceName(s)}`,
@@ -2913,6 +2914,7 @@ function screenFacts(s){
   if(wantWeight()) f.push(['Weight',lbFmt(t.lb)]);
   if(wantLoad()) f.push(['Load',`${(t.wMax/1000).toFixed(1)} kW max`]);
   f.push(['Processor',pr.id==='none'?'none':`${unitLabel(unitOf(s))} · ${pr.model}`]);
+  if(cardOf(s)) f.push(['Output card',`Card ${cardOf(s)} of ${pr.ncards} · ${pr.cardName}`]);
   if(pr.id!=='none') f.push(['Colour depth',`${bitDepth()}-bit`]);
   return f;
 }
@@ -2977,7 +2979,9 @@ function drawScreen(ctx,s,b,sp,sd,isActive){
     const segs=[`${p.brand} ${p.model}`,`${p.pitch}mm`,`${s.cols*p.pw}\u00d7${s.rows*p.ph} px`,
       `${ftIn(t.wmm)} \u00d7 ${ftIn(t.hmm)}`,`${t.tiles} tiles`];
     if(wantWeight()) segs.push(lbFmt(t.lb));
-    if(opt().showData&&units().length>1) segs.splice(1,0,unitLabel(unitOf(s)));
+    const cd=cardOf(s);                  /* the crew needs the output card first, so it is never trimmed */
+    if(opt().showData&&cd) segs.unshift((units().length>1?unitLabel(unitOf(s))+' ':'')+'Card '+cd);
+    else if(opt().showData&&units().length>1) segs.splice(1,0,unitLabel(unitOf(s)));
     const fit=fitMeta(ctx,segs,barW);
     fitTxt(ctx,fit.t,PAD,25,barW,fit.f,C.faint);
   } else {
@@ -4958,7 +4962,8 @@ function drawGroup(ctx,list,measureOnly,only,n){
   const blkH=bs=>rowsOf(bs).reduce((a,r)=>a+Math.max(...r.map(b=>b.h)),0)+GG*(rowsOf(bs).length-1);
   const W=Math.max(...lys.map(ly=>blkW(B[ly])))+G*2;
   const name=`${list[0].name} – ${list[list.length-1].name}`;
-  const facts=[['Screens',`${list.length} matching`]].concat(screenFacts(list[0]).filter(f=>f[0]!=='Processor')
+  const same=list.every(s=>unitOf(s)===unitOf(list[0])&&cardOf(s)===cardOf(list[0]));   /* all on one card: say so once */
+  const facts=[['Screens',`${list.length} matching`]].concat(screenFacts(list[0]).filter(f=>same||(f[0]!=='Processor'&&f[0]!=='Output card'))
     .map(f=>['Tiles','Weight','Load'].includes(f[0])?[f[0]+' each',f[1]]:f));
   const PTF=`600 23px ${FD}`, tl=wrapLines(`${titleShow()} — ${name}`,W-G*2,PTF), ex=(tl.length-1)*27;
   const TIT=66+ex+factRows(facts.length,W-G*2)*FACT_ROW+22;

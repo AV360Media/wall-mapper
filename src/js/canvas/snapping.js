@@ -5,7 +5,8 @@ function snapPos(s,nx,ny,free){
   dragGuides=[];
   if(free||!opt().snap) return {x:nx,y:ny};
   const b=sbox(s), th=9/view.k;
-  const others=S.screens.filter(o=>o!==s).map(o=>({o,ob:sbox(o)}));
+  const mates=new Set(((moving&&moving.group)||[]).map(g=>g.s));   /* screens moving with it don't count */
+  const others=S.screens.filter(o=>o!==s&&!mates.has(o)).map(o=>({o,ob:sbox(o)}));
   const vC=[], hC=[];
 
   /* edge and centre alignment */

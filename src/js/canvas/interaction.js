@@ -11,6 +11,16 @@ function cvDbl(e){
 cv.addEventListener('dblclick',cvDbl);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 let ctxPress=null;
+/* ---- multi-select: Cmd/Ctrl-click adds or removes a screen, a drag on empty canvas draws a box ---- */
+let msel=new Set(), marquee=null;
+const selList=()=>S.screens.filter(s=>msel.has(s.id));
+function clearSel(){ if(msel.size){ msel.clear(); redraw(); } }
+function boxPick(m){
+  const B=setBounds(), x1=Math.min(m.x0,m.x1), x2=Math.max(m.x0,m.x1), y1=Math.min(m.y0,m.y1), y2=Math.max(m.y0,m.y1);
+  msel=new Set(m.base);
+  visible().forEach(s=>{ const b=sbox(s), p=posOf(s,B);
+    if(p.x<x2&&p.x+b.w>x1&&p.y<y2&&p.y+b.h>y1) msel.add(s.id); });
+}
 cv.addEventListener('mousedown',cvDown);
 function cvDown(e){
   if(e.button===0&&document.querySelector('.menu.open')){ closeMenus(); return; }   /* first click just dismisses an open menu */
@@ -29,11 +39,25 @@ function cvDown(e){
   }
   if(e.button===1||e.button===2||spaceDown){ e.preventDefault(); panning={x:e.clientX,y:e.clientY}; cv.classList.add('panning'); return; }
   if(e.button!==0) return;
-  const w=toWorld(e), h=pickScreen(w.x,w.y);
-  if(!h){ panning={x:e.clientX,y:e.clientY}; cv.classList.add('panning'); return; }
+  const w=toWorld(e), h=pickScreen(w.x,w.y), add=e.metaKey||e.ctrlKey;
+  if(!h){
+    if(e.touch||focusIdx!=null){ panning={x:e.clientX,y:e.clientY}; cv.classList.add('panning'); return; }
+    marquee={x0:w.x,y0:w.y,x1:w.x,y1:w.y,base:add?new Set(msel):new Set()};   /* pan with Space-drag, right-drag or scroll */
+    if(!add) msel.clear();
+    redraw(); return;
+  }
+  if(add&&focusIdx==null){
+    if(!msel.size&&sc()&&sc()!==h.s) msel.add(sc().id);   /* the screen already selected counts */
+    if(msel.has(h.s.id)){ msel.delete(h.s.id); redraw(); }
+    else { msel.add(h.s.id); if(h.i!==cur) selectScreen(h.i); else redraw(); }
+    setStatus(msel.size>1?msel.size+' screens selected · drag one to move them together':'');
+    return;
+  }
+  if(!msel.has(h.s.id)&&msel.size) msel.clear();
   if(h.i!==cur) selectScreen(h.i);
   if(focusIdx==null&&(mode==='arrange'||h.onHeader)){
-    moving={sx:e.clientX,sy:e.clientY,ox:h.s.x,oy:h.s.y,moved:false}; cv.classList.add('move'); return;
+    const grp=msel.size>1?selList().filter(s=>s!==h.s).map(s=>({s,x:s.x,y:s.y})):[];
+    moving={sx:e.clientX,sy:e.clientY,ox:h.s.x,oy:h.s.y,moved:false,group:grp}; cv.classList.add('move'); return;
   }
   const t=hitTileLocal(h.s,h.b,h.lx,h.ly);
   if(!t){ panning={x:e.clientX,y:e.clientY}; cv.classList.add('panning'); return; }
@@ -53,10 +77,13 @@ function cvMove(e){
     const s=sc();
     let dx=(e.clientX-moving.sx)/view.k, dy=(e.clientY-moving.sy)/view.k;
     if(opt().rear) dx=-dx;
-    if(!moving.moved){ if(Math.hypot(e.clientX-moving.sx,e.clientY-moving.sy)<3) return; moving.moved=true; pushUndo('screen move'); }
+    if(!moving.moved){ if(Math.hypot(e.clientX-moving.sx,e.clientY-moving.sy)<3) return; moving.moved=true; pushUndo(moving.group.length?'move screens':'screen move'); }
     const np=snapPos(s,moving.ox+dx,moving.oy+dy,e.altKey);
-    s.x=np.x; s.y=np.y; redraw(); return;
+    s.x=np.x; s.y=np.y;
+    moving.group.forEach(g=>{ g.s.x=g.x+np.x-moving.ox; g.s.y=g.y+np.y-moving.oy; });   /* the rest follow the one being dragged */
+    redraw(); return;
   }
+  if(marquee){ const w=toWorld(e); marquee.x1=w.x; marquee.y1=w.y; boxPick(marquee); redraw(); return; }
   if(!paint) return;
   paintTo(toWorld(e));
 }
@@ -98,12 +125,18 @@ function cvUp(e){
   }
   ctxPress=null;
   if(moving){ dragGuides=[]; if(moving.moved) save(); redraw(); }
+  if(marquee){
+    const n=msel.size; marquee=null;
+    if(n){ const first=selList()[0]; if(!msel.has(sc()&&sc().id)) selectScreen(S.screens.indexOf(first)); }
+    setStatus(n>1?n+' screens selected · drag one to move them together':'');
+    redraw();
+  }
   paint=null; panning=null; moving=null;
   cv.classList.remove('panning'); cv.classList.remove('move'); cv.classList.remove('erasing');
 }
 /* ---- touch screens: one finger works like the mouse, two fingers pan and pinch, double-tap focuses ---- */
 let pinch=null, tapAt=0, tapXY=null;
-const touchEv=(t,e)=>({button:0,clientX:t.clientX,clientY:t.clientY,shiftKey:false,altKey:false,preventDefault(){ e.preventDefault(); }});
+const touchEv=(t,e)=>({button:0,touch:true,clientX:t.clientX,clientY:t.clientY,shiftKey:false,altKey:false,preventDefault(){ e.preventDefault(); }});
 const pinchOf=e=>{ const a=e.touches[0], b=e.touches[1];
   return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}; };
 cv.addEventListener('touchstart',e=>{
@@ -169,7 +202,7 @@ window.addEventListener('keydown',e=>{
     if(k==='f') fitView();
   }
   if(e.key==='Escape'){
-    if(document.querySelector('.menu.open')) closeMenus(); else exitFocus();
+    if(document.querySelector('.menu.open')) closeMenus(); else if(msel.size) clearSel(); else exitFocus();
   }
   if(e.key.startsWith('Arrow')&&focusIdx==null){
     const s=sc(), step=e.shiftKey?SNAP*4:SNAP;
@@ -178,7 +211,8 @@ window.addEventListener('keydown',e=>{
       e.preventDefault();
       if(Date.now()-nudgeAt>800) pushUndo('nudge screen');   /* one undo step per burst of nudges */
       nudgeAt=Date.now();
-      s.x+=opt().rear?-d[0]:d[0]; s.y+=d[1]; redraw(); save();
+      const list=msel.size>1?selList():[s];
+      list.forEach(q=>{ q.x+=opt().rear?-d[0]:d[0]; q.y+=d[1]; }); redraw(); save();
     }
   }
 });

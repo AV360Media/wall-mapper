@@ -20,6 +20,13 @@ function redraw(){
     ctx.restore();
   }
   if(dragGuides.length) drawGuides(ctx,B,w,h);
+  if(marquee){                                     /* selection box */
+    const x=Math.min(marquee.x0,marquee.x1), y=Math.min(marquee.y0,marquee.y1);
+    ctx.save(); ctx.fillStyle=ACCENT; ctx.globalAlpha=.12;
+    ctx.fillRect(x,y,Math.abs(marquee.x1-marquee.x0),Math.abs(marquee.y1-marquee.y0));
+    ctx.globalAlpha=1; ctx.strokeStyle=ACCENT; ctx.lineWidth=1/view.k; ctx.setLineDash([4/view.k,3/view.k]);
+    ctx.strokeRect(x,y,Math.abs(marquee.x1-marquee.x0),Math.abs(marquee.y1-marquee.y0)); ctx.restore();
+  }
   document.getElementById('zoomPct').textContent=Math.round(view.k*100)+'%';
 }
 /* the canvas follows its stage when a side panel opens, closes or the window changes */

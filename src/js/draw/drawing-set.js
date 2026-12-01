@@ -20,7 +20,7 @@ function drawSet(ctx,o2){
   visible().forEach(s=>{
     const b=sbox(s), p=posOf(s,B);
     ctx.save(); ctx.translate(p.x,p.y);
-    drawScreen(ctx,s,b,sp,sd,o2.interactive&&s===S.screens[cur]);
+    drawScreen(ctx,s,b,sp,sd,o2.interactive&&(s===S.screens[cur]||msel.has(s.id)));
     ctx.restore();
   });
   ctx.restore();

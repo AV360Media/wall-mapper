@@ -48,10 +48,13 @@ function pmRender(){
   pmDead(x,M.compW,M.compH);
   M.L.forEach(o=>{ pmDrawIn(x,o,false);
     pmHits.push({id:o.id,x:cx0+o.ix*sc,y:cy0+o.iy*sc,w:o.iw*sc,h:o.ih*sc,sc:sc*M.k}); });
-  const sel=M.L.find(o=>o.id===pmSel);
-  if(sel){ x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--ac')||'#6f7cff';
-    x.lineWidth=4/sc; x.setLineDash([12/sc,8/sc]); x.strokeRect(sel.ix-6/sc,sel.iy-6/sc,sel.iw+12/sc,sel.ih+12/sc); x.setLineDash([]); }
+  const acc=getComputedStyle(document.documentElement).getPropertyValue('--ac')||'#6f7cff';
+  M.L.filter(o=>o.id===pmSel||pmMulti.has(o.id)).forEach(sel=>{ x.strokeStyle=acc;
+    x.lineWidth=4/sc; x.setLineDash([12/sc,8/sc]); x.strokeRect(sel.ix-6/sc,sel.iy-6/sc,sel.iw+12/sc,sel.ih+12/sc); x.setLineDash([]); });
   x.restore();
+  if(pmBox){ const bx=Math.min(pmBox.x0,pmBox.x1), by=Math.min(pmBox.y0,pmBox.y1), bw=Math.abs(pmBox.x1-pmBox.x0), bh=Math.abs(pmBox.y1-pmBox.y0);
+    x.save(); x.fillStyle=acc; x.globalAlpha=.12; x.fillRect(bx,by,bw,bh); x.globalAlpha=1;
+    x.strokeStyle=acc; x.lineWidth=1; x.setLineDash([4,3]); x.strokeRect(bx,by,bw,bh); x.restore(); }
   x.strokeStyle=C.edge; x.lineWidth=1; x.strokeRect(cx0,cy0,M.compW*sc,M.compH*sc);
   if(!outsH) return;
   const oy=cy0+M.compH*sc+44, gap=24;
@@ -91,7 +94,7 @@ function pmSide(){
     <div class="hint">Panel ${sel.cw} × ${sel.ch} px · ${sel.s.cols} × ${sel.s.rows} panels. Input ${sel.iw} × ${sel.ih} in the composition. Lands on Output ${sel.out} at X ${sel.ox}, Y ${sel.oy} as ${sel.W} × ${sel.H}.${sel.manual?' Placed by hand.':''}</div>
     ${sel.manual?`<button class="btn sm ghost" onclick="pmResetOne('${sel.id}')">Back to automatic position</button>`:''}`
     :(M.gpu?'<div class="hint">Click a screen to see where it sits. In Packed 1:1 mode every position is worked out for you.</div>'
-      :'<div class="hint">Click a screen to select it. Drag to move it, or nudge with the arrow keys (Shift for bigger steps).</div>');
+      :'<div class="hint">Click a screen to select it. Drag to move it, or nudge with the arrow keys (Shift for bigger steps). ⌘/Ctrl-click or drag a box on empty space to select several and move them together.</div>');
   g('pmPreset').value=pm.preset; g('pmW').value=pm.outW; g('pmH').value=pm.outH; g('pmMax').value=pm.outPx;
   pmSwatches();
   if(g('pmMoSecs')) g('pmMoSecs').value=String(pm.mSecs||10);
@@ -129,28 +132,63 @@ function pmSide(){
 /* dragging in the composition */
 function pmHit(e){ const r=document.getElementById('pmcv').getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
   for(let i=pmHits.length-1;i>=0;i--){ const h=pmHits[i]; if(mx>=h.x&&mx<=h.x+h.w&&my>=h.y&&my<=h.y+h.h) return {h,mx,my}; } return null; }
+/* Cmd/Ctrl-click adds or removes a screen; a drag on empty space draws a selection box */
+let pmMulti=new Set(), pmBox=null;
 function pmDown(e){
-  const hit=pmHit(e); if(!hit){ pmSel=null; pmSync(); return; }
-  pmSel=hit.h.id; const o=pmLast.L.find(q=>q.id===pmSel);
+  const hit=pmHit(e), add=e.metaKey||e.ctrlKey;
+  if(!hit){
+    const r=document.getElementById('pmcv').getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+    pmBox={x0:mx,y0:my,x1:mx,y1:my,base:add?new Set(pmMulti):new Set()};
+    if(!add){ pmMulti.clear(); pmSel=null; }
+    pmSync(); return;
+  }
+  const id=hit.h.id;
+  if(add){
+    if(!pmMulti.size&&pmSel&&pmSel!==id) pmMulti.add(pmSel);   /* the one already selected counts */
+    if(pmMulti.has(id)){ pmMulti.delete(id); if(pmSel===id) pmSel=[...pmMulti][0]||null; }
+    else { pmMulti.add(id); pmSel=id; }
+    pmSync(); return;
+  }
+  if(!pmMulti.has(id)) pmMulti.clear();
+  pmSel=id; const o=pmLast.L.find(q=>q.id===pmSel);
   if(pmLast.gpu){ pmSync(); return; }
-  pmDrag={id:o.id,sx:e.clientX,sy:e.clientY,x0:o.x,y0:o.y,sc:hit.h.sc,moved:false};
+  const grp=[...pmMulti].filter(k=>k!==id).map(k=>pmLast.L.find(q=>q.id===k)).filter(Boolean).map(q=>({id:q.id,x0:q.x,y0:q.y}));
+  pmDrag={id:o.id,sx:e.clientX,sy:e.clientY,x0:o.x,y0:o.y,sc:hit.h.sc,moved:false,grp};
   pmSync();
 }
 function pmMove(e){
+  if(pmBox){
+    const r=document.getElementById('pmcv').getBoundingClientRect(); pmBox.x1=e.clientX-r.left; pmBox.y1=e.clientY-r.top;
+    const x1=Math.min(pmBox.x0,pmBox.x1), x2=Math.max(pmBox.x0,pmBox.x1), y1=Math.min(pmBox.y0,pmBox.y1), y2=Math.max(pmBox.y0,pmBox.y1);
+    pmMulti=new Set(pmBox.base);
+    pmHits.forEach(h=>{ if(h.x<x2&&h.x+h.w>x1&&h.y<y2&&h.y+h.h>y1) pmMulti.add(h.id); });
+    pmRender(); return;
+  }
   if(!pmDrag) return;
   const d=pmDrag, dx=(e.clientX-d.sx)/d.sc, dy=(e.clientY-d.sy)/d.sc;
   if(!d.moved){ if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3) return; d.moved=true; pushUndo('move in pixel map'); }
   const o=pmLast.L.find(q=>q.id===d.id); let nx=d.x0+dx, ny=d.y0+dy;
-  const snap=10/d.sc;                                      /* snap to other screens' edges and centres */
-  pmLast.L.forEach(q=>{ if(q.id===d.id) return;
+  const snap=10/d.sc, mates=new Set(d.grp.map(g=>g.id));   /* snap to other screens' edges and centres */
+  pmLast.L.forEach(q=>{ if(q.id===d.id||mates.has(q.id)) return;
     [[q.x,0],[q.x+q.W,0],[q.x-o.W,0],[q.x+q.W-o.W,0],[q.x+q.W/2-o.W/2,0]].forEach(([v])=>{ if(Math.abs(nx-v)<snap) nx=v; });
     [[q.y],[q.y+q.H],[q.y-o.H],[q.y+q.H-o.H]].forEach(([v])=>{ if(Math.abs(ny-v)<snap) ny=v; }); });
-  pmOf().pos[d.id]={x:Math.max(0,r8(nx)),y:Math.max(0,r8(ny))};
+  /* the whole group moves by one step and none of it crosses the top or left edge */
+  let mx=r8(nx)-d.x0, my=r8(ny)-d.y0;
+  [{x0:d.x0,y0:d.y0}].concat(d.grp).forEach(g=>{ mx=Math.max(mx,-g.x0); my=Math.max(my,-g.y0); });
+  const pm=pmOf();
+  pm.pos[d.id]={x:d.x0+mx,y:d.y0+my};
+  d.grp.forEach(g=>{ pm.pos[g.id]={x:g.x0+mx,y:g.y0+my}; });
   pmLast=pmBuild(); pmRender(); pmSide();
 }
-function pmUp(){ if(pmDrag){ if(pmDrag.moved) save(); pmDrag=null; } }
-function pmNudge(dx,dy){
-  if(!pmSel||(pmLast&&pmLast.gpu)) return; const o=pmLast.L.find(q=>q.id===pmSel); if(!o) return;
-  pushUndo('nudge in pixel map');
-  pmOf().pos[o.id]={x:Math.max(0,o.x+dx),y:Math.max(0,o.y+dy)}; pmSync(); save();
+function pmUp(){
+  if(pmBox){ pmBox=null; if(pmMulti.size&&!pmMulti.has(pmSel)) pmSel=[...pmMulti][0]; pmSync(); return; }
+  if(pmDrag){ if(pmDrag.moved) save(); pmDrag=null; }
 }
+function pmNudge(dx,dy){
+  if(!pmSel||(pmLast&&pmLast.gpu)) return;
+  const ids=pmMulti.size>1?[...pmMulti]:[pmSel], L=ids.map(k=>pmLast.L.find(q=>q.id===k)).filter(Boolean); if(!L.length) return;
+  dx=Math.max(dx,-Math.min(...L.map(o=>o.x))); dy=Math.max(dy,-Math.min(...L.map(o=>o.y)));
+  pushUndo('nudge in pixel map');
+  L.forEach(o=>{ pmOf().pos[o.id]={x:o.x+dx,y:o.y+dy}; }); pmSync(); save();
+}
+

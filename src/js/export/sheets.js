@@ -31,17 +31,16 @@ function pdfSheets(o){
   if(o.pSet&&S.screens.some(bent)) L.push({t:'Plan view',d:drawPlan(null,true),paint:ctx=>drawPlan(ctx,false)});
   /* matching screens (same panel and size, names like RB1 RB2) go on one sheet */
   const stem=n=>n.replace(/(\s+[a-z]|\s*\d+|\s+(left|right))$/i,'').trim().toLowerCase();
-  const nat=(a,b)=>a.name.replace(/\s+/g,'').localeCompare(b.name.replace(/\s+/g,''),undefined,{numeric:true});
   const grouped=new Set(), gsheet=new Map();
   if(o.pScreens&&o.group!==false){
     const F=new Map();
     S.screens.filter(s=>panelById(s.panelId)).forEach(s=>{ const k=[s.panelId,s.cols,s.rows,stem(s.name)].join('|'); if(!F.has(k)) F.set(k,[]); F.get(k).push(s); });
-    F.forEach(list=>{ if(list.length<2) return; list.sort(nat); list.forEach(s=>grouped.add(s));
+    F.forEach(list=>{ if(list.length<2) return; list=setOrder(list); list.forEach(s=>grouped.add(s));
       const only=o.power===false?'data':null;
       let best=null;                               /* the column count that prints largest */
       for(let n=1;n<=list.length;n++){ const d=drawGroup(null,list,true,only,n), pg=pageFor(d,o); if(!best||pg.k>best.pg.k*1.02) best={n,d,pg}; }
-      const t=`${list[0].name} – ${list[list.length-1].name}`;
-      gsheet.set(list[0],{t:`${t} — ${only?'Data':'Data + Power'}`,d:best.d,pg:best.pg,paint:ctx=>drawGroup(ctx,list,false,only,best.n)});
+      const t=grpName(list);
+      gsheet.set(S.screens.find(x=>list.includes(x)),{   /* the sheet keeps its place in the drawing list */t:`${t} — ${only?'Data':'Data + Power'}`,d:best.d,pg:best.pg,paint:ctx=>drawGroup(ctx,list,false,only,best.n)});
     });
   }
   if(o.pScreens) S.screens.forEach(s=>{

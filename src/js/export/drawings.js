@@ -46,8 +46,19 @@ function drawPair(ctx,s,measureOnly,only){   /* only: 'data' or 'power' draws th
   o.showPower=keep.p; o.showData=keep.d;
   return {w:W,h:H};
 }
+/* screens as they stand on the set in the current view: rows top to bottom, then left to right */
+function setOrder(list){
+  const B=setBounds(), P=new Map(list.map(s=>[s,{p:posOf(s,B),b:sbox(s)}])), rows=[];
+  list.slice().sort((a,b)=>P.get(a).p.y-P.get(b).p.y).forEach(s=>{
+    const q=P.get(s), r=rows.find(r=>r.some(t=>{ const u=P.get(t); return q.p.y<u.p.y+u.b.h*.6&&u.p.y<q.p.y+q.b.h*.6; }));
+    r?r.push(s):rows.push([s]); });
+  return rows.flatMap(r=>r.sort((a,b)=>P.get(a).p.x-P.get(b).p.x));
+}
+/* "Main Wall A – Main Wall B": the name range, whatever order the screens are drawn in */
+const grpName=list=>{ const L=list.slice().sort((a,b)=>a.name.replace(/\s+/g,'').localeCompare(b.name.replace(/\s+/g,''),undefined,{numeric:true}));
+  return `${L[0].name} – ${L[L.length-1].name}`; };
 /* matching screens (banners on different ports) share one sheet: one title block, then every
-   screen in name order, data first, wrapped into n columns */
+   screen as it stands on the set, data first, wrapped into n columns */
 function drawGroup(ctx,list,measureOnly,only,n){
   const o=opt(), keep={p:o.showPower,d:o.showData}, G=30, CAP=15, GG=18;
   const lys=only?[only]:['data','power'];
@@ -58,7 +69,7 @@ function drawGroup(ctx,list,measureOnly,only,n){
   const blkW=bs=>Math.max(...rowsOf(bs).map(r=>r.reduce((a,b)=>a+b.w,0)+GG*(r.length-1)));
   const blkH=bs=>rowsOf(bs).reduce((a,r)=>a+Math.max(...r.map(b=>b.h)),0)+GG*(rowsOf(bs).length-1);
   const W=Math.max(...lys.map(ly=>blkW(B[ly])))+G*2;
-  const name=`${list[0].name} – ${list[list.length-1].name}`;
+  const name=grpName(list);
   const same=list.every(s=>unitOf(s)===unitOf(list[0])&&cardOf(s)===cardOf(list[0]));   /* all on one card: say so once */
   const facts=[['Screens',`${list.length} matching`]].concat(screenFacts(list[0]).filter(f=>same||(f[0]!=='Processor'&&f[0]!=='Output card'))
     .map(f=>['Tiles','Weight','Load'].includes(f[0])?[f[0]+' each',f[1]]:f));

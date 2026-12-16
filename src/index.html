@@ -74,6 +74,7 @@
       <div class="menu" id="scMenu">
         <button class="btn ghost sm ico" onclick="toggleMenu('scMenu',event)" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
         <div class="menu-pop right">
+          <button onclick="closeMenus();openSplit()">Split between processors…</button>
           <button onclick="closeMenus();clearAllMapping()">Clear all mapping on this screen</button>
           <button class="dgr" onclick="closeMenus();delScreen()">Delete this screen</button>
         </div>
@@ -669,6 +670,23 @@
   </div>
 </div>
 
+<div class="mask hide" id="splitModal">
+  <div class="modal" style="width:480px">
+    <h3 id="spTitle">Split screen</h3>
+    <div class="hint" style="margin:-8px 0 16px">Cuts the screen into two side-by-side screens so each half can run from its own processor. Mapping and cutouts carry over.</div>
+    <div class="g2">
+      <div class="f"><label>Split after column</label><input type="number" min="1" id="spCol" oninput="splitPreview()" /></div>
+      <div class="f"><label>Right half runs from</label><select id="spUnit" onchange="splitPreview()"></select></div>
+    </div>
+    <label class="sw" id="spRenumRow">Start the right half's data ports at P1<input type="checkbox" id="spRenum" /></label>
+    <div class="sppv" id="spPrev"></div>
+    <div class="acts">
+      <button class="btn" onclick="closeMask('splitModal')">Cancel</button>
+      <button class="btn pri" onclick="doSplit()">Split</button>
+    </div>
+  </div>
+</div>
+
 <div class="mask hide" id="bkModal">
   <div class="modal">
     <h3>Data backup</h3>
@@ -782,6 +800,7 @@
 <!--#include js/dialogs/specsheet.js-->
 <!--#include js/dialogs/backup.js-->
 <!--#include js/dialogs/setup.js-->
+<!--#include js/dialogs/split.js-->
 <!--#include js/export/drawings.js-->
 <!--#include js/export/pdf-fonts.js-->
 <!--#include js/export/pdf.js-->

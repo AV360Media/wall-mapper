@@ -9,6 +9,7 @@ function openScreenMenu(i,x,y){
   m.innerHTML=`<div class="ctx-t">${escp((s.name||'Screen').trim())}</div>
     <button onclick="closeScreenMenu();enterFocus(${i})">${I('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>')}Focus</button>
     <button onclick="closeScreenMenu();dupScreen()">${I('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>')}Duplicate</button>
+    <button onclick="closeScreenMenu();openSplit(${i})">${I('<path d="M12 3v18M4 6h5v12H4zM15 6h5v12h-5z"/>')}Split between processors…</button>
     <button onclick="closeScreenMenu();clearAllMapping()">${I('<path d="M4 4l16 16M20 4L4 20"/>')}Clear mapping</button>
     <div class="ctx-sep"></div>
     <button class="dgr" onclick="closeScreenMenu();ctxDelete(${i})">${I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}Delete screen</button>`;

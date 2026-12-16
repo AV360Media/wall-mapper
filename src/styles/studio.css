@@ -295,6 +295,8 @@ body{font-size:13.5px;letter-spacing:.005em}
 .seg.vert button{font-size:11px;font-weight:500}
 .tab,.btn{font-weight:500}
 #stage:has(#focusBar:not(.hide)) .helper{display:none}
+.sppv{margin-top:14px;background:var(--inner);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--tx2);line-height:1.8}
+.sppv b{color:var(--tx);font-weight:600}
 .ctxmenu{position:fixed;z-index:200;min-width:196px;padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
   box-shadow:var(--shadow-lg);opacity:0;transform:scale(.94) translateY(-4px);transform-origin:top left;transition:opacity .15s,transform .35s var(--spring)}
 .ctxmenu.on{opacity:1;transform:none}

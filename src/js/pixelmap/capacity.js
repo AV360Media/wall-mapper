@@ -111,14 +111,9 @@ function pmSplitScreen(s,n){
   const L='ABCDEFGHIJ';
   for(let k=0;k*per<s.cols;k++){
     const c0=k*per, c1=Math.min(s.cols,c0+per);
-    const q=JSON.parse(JSON.stringify(s));
+    const q=colSlice(s,c0,c1);
     if(k>0) q.id=uid('s');
-    q.cols=c1-c0; q.name=`${base} ${L[k]||k+1}`;
-    const keep=t=>{ const c=+t.split(':')[1]; return c>=c0&&c<c1; };
-    const rk=t=>{ const [r,c]=t.split(':'); return r+':'+(+c-c0); };
-    q.off=(q.off||[]).filter(keep).map(rk);
-    q.circuits.forEach(ch=>ch.tiles=ch.tiles.filter(keep).map(rk));
-    q.runs.forEach(ch=>ch.tiles=ch.tiles.filter(keep).map(rk));
+    q.name=`${base} ${L[k]||k+1}`;
     parts.push(q);
   }
   for(let k=1;k<parts.length;k++){ parts[k].x=parts[k-1].x+sbox(parts[k-1]).w; parts[k].y=parts[k-1].y; }

@@ -161,7 +161,7 @@ function setMode(m){
   document.getElementById('chainTitle').textContent=m==='power'?'Pick a circuit':'Pick a port';
   const hints={
     arrange:'Drag screens to position them. Hold Alt to place freely.',
-    layout:'Click tiles to switch them off for cutouts.',
+    layout:'Click a tile, or drag across a block, to switch tiles off for cutouts or missing panels. Drag again from an off tile to bring them back.',
     power:'Pick a circuit, then drag across tiles in the order they are cabled. Right-drag to erase. Number keys pick a circuit.',
     data:'Pick a port, then drag across tiles in the order they are cabled. Right-drag to erase. Number keys pick a port.'};
   document.getElementById('modeHint').textContent=hints[m];

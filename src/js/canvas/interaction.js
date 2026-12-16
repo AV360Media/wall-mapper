@@ -66,6 +66,12 @@ function cvDown(e){
     pushUndo('curve lock'); stepJoint(h.s,k,e.shiftKey||e.altKey);
     syncCurveForm(); renderSide(); syncGeo(); redraw(); save(); return;
   }
+  if(mode==='layout'){                                  /* cut tool: drag out a rectangle of tiles */
+    pushUndo('tile change');
+    const [r0,c0]=t.split(':').map(Number);
+    paint={rect:true,r0,c0,r1:r0,c1:c0,off:!isOff(h.s,r0,c0),base:h.s.off.slice(),n:1};
+    rectApply(); return;
+  }
   const rm=e.shiftKey||e.altKey;
   pushUndo(mode==='power'?'power run':mode==='data'?'data run':'tile change');
   paint={rm,seen:new Set([t]),last:w,lt:t}; applyTile(t,rm);
@@ -85,7 +91,20 @@ function cvMove(e){
   }
   if(marquee){ const w=toWorld(e); marquee.x1=w.x; marquee.y1=w.y; boxPick(marquee); redraw(); return; }
   if(!paint) return;
+  if(paint.rect){
+    const w=toWorld(e), h=pickScreen(w.x,w.y); if(!h||h.i!==cur) return;
+    const t=hitTileLocal(h.s,h.b,h.lx,h.ly); if(!t) return;
+    const [r,c]=t.split(':').map(Number); if(r===paint.r1&&c===paint.c1) return;
+    paint.r1=r; paint.c1=c; rectApply(); return;
+  }
   paintTo(toWorld(e));
+}
+/* every tile in the dragged rectangle takes the state of the first one, flipped */
+function rectApply(){
+  const s=sc(), p=paint, set=new Set(p.base);
+  const ra=Math.min(p.r0,p.r1), rb=Math.max(p.r0,p.r1), ca=Math.min(p.c0,p.c1), cb=Math.max(p.c0,p.c1);
+  for(let r=ra;r<=rb;r++) for(let c=ca;c<=cb;c++){ const k=key(r,c); if(p.off) set.add(k); else set.delete(k); }
+  s.off=[...set]; p.n=(rb-ra+1)*(cb-ca+1); redraw();
 }
 /* a fast drag skips tiles between mouse events: walk the whole path and take every tile it crosses */
 function paintTo(w){
@@ -130,6 +149,10 @@ function cvUp(e){
     if(n){ const first=selList()[0]; if(!msel.has(sc()&&sc().id)) selectScreen(S.screens.indexOf(first)); }
     setStatus(n>1?n+' screens selected · drag one to move them together':'');
     redraw();
+  }
+  if(paint&&paint.rect){
+    renderSide(); renderSlots(); save();
+    if(paint.n>1) setStatus(`${paint.n} tiles switched ${paint.off?'off':'back on'} (${Math.abs(paint.c1-paint.c0)+1} wide × ${Math.abs(paint.r1-paint.r0)+1} tall)`);
   }
   paint=null; panning=null; moving=null;
   cv.classList.remove('panning'); cv.classList.remove('move'); cv.classList.remove('erasing');

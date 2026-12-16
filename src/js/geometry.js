@@ -48,7 +48,7 @@ function setTileTool(v){
   document.getElementById('curveOpts').style.display=v==='curve'?'':'none';
   document.getElementById('modeHint').textContent=v==='curve'
     ?'Click the left or right side of a panel to set the curve lock on that joint. Each click steps 1, 2, 3, then the convex side (−); Shift-click steps back.'
-    :'Click tiles to switch them off for cutouts.';
+    :'Click a tile, or drag across a block, to switch tiles off for cutouts or missing panels. Drag again from an off tile to bring them back.';
   segSync(); redraw();
 }
 function stepJoint(s,k,back){

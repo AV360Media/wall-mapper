@@ -157,10 +157,6 @@ function pmPaint(ctx,o,x,y,style){
   if(ex){ const k=style==='bars'?0:1;
     if(k){ ctx.fillStyle='#fff'; ctx.fillRect(x,y,W,1); ctx.fillRect(x,y+H-1,W,1); ctx.fillRect(x,y,1,H); ctx.fillRect(x+W-1,y,1,H); }
     ctx.fillStyle=col; ctx.fillRect(x+k,y+k,W-2*k,ex); ctx.fillRect(x+k,y+H-k-ex,W-2*k,ex); ctx.fillRect(x+k,y+k,ex,H-2*k); ctx.fillRect(x+W-k-ex,y+k,ex,H-2*k); }
-  /* top-left marker: shows straight away if a slice is flipped or rotated */
-  const t=R(Math.min(m*.45,W*.2,H*.2)), o2=style==='outline'?6:ex+1;
-  ctx.fillStyle=style==='bars'||style==='spectrum'||style==='quad'?'#ffffff':col==='#ffffff'?'#000':'#fff';
-  ctx.beginPath(); ctx.moveTo(x+o2,y+o2); ctx.lineTo(x+o2+t,y+o2); ctx.lineTo(x+o2,y+o2+t); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 /* labels on a rounded card */

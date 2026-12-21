@@ -22,7 +22,7 @@ function xlsxExport(){
 
     sect('PROCESSING',1,['Item','Qty needed','Qty pulled','Notes','Location','✓']);
     P.procs.forEach(([n,q])=>rows.push({c:[n,{v:q},'','','','']}));
-    rows.push({c:[`Colour depth in use: ${bitDepth()}-bit`,'','','','','']});
+    rows.push({c:[`Port capacity figured at ${capTag()}`,'','','','','']});
     blanks(BLANK);
 
     sect('POWER',2,['Item','Qty needed','Qty pulled','Notes','Location','✓']);

@@ -404,13 +404,21 @@
 
       </div>
       <div class="stpane" data-p="data">
-        <p class="stlead">Port capacity scales with colour depth.</p>
+        <p class="stlead">Port and processor capacity drop with deeper colour and faster frame rates.</p>
       <div class="f" style="margin-top:6px"><label>Colour depth</label>
         <select id="vBits" onchange="setOpt('bits',+this.value)">
           <option value="8">8-bit — full published capacity</option>
-          <option value="10">10-bit — 80% of port capacity</option>
-          <option value="12">12-bit — 67% of port capacity</option>
+          <option value="10">10-bit</option>
+          <option value="12">12-bit</option>
         </select></div>
+      <div class="f"><label>Frame rate</label>
+        <select id="vHz" onchange="setOpt('hz',+this.value)"></select></div>
+      <div class="f"><label>NovaStar receiving cards</label>
+        <select id="vRcv" onchange="setOpt('rcv',this.value)">
+          <option value="armor">Armor (A5s, A8s, A10s Plus…)</option>
+          <option value="a10sp">A10s Pro</option>
+        </select></div>
+      <div class="hint" id="vCapNote"></div>
       </div>
       <div class="stpane" data-p="display">
         <p class="stlead">How the drawings look, on screen and in exports.</p>

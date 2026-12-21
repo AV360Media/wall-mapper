@@ -60,7 +60,7 @@ function screenFacts(s){
   if(wantLoad()) f.push(['Load',`${(t.wMax/1000).toFixed(1)} kW max`]);
   f.push(['Processor',pr.id==='none'?'none':`${unitLabel(unitOf(s))} · ${pr.model}`]);
   if(cardOf(s)) f.push(['Output card',`Card ${cardOf(s)} of ${pr.ncards} · ${pr.cardName}`]);
-  if(pr.id!=='none') f.push(['Colour depth',`${bitDepth()}-bit`]);
+  if(pr.id!=='none') f.push(['Colour depth',`${bitDepth()}-bit`],['Frame rate',`${frameRate()} Hz`]);
   return f;
 }
 function setFacts(){
@@ -72,7 +72,7 @@ function setFacts(){
   f.push(['Tiles',String(st.tiles)]);
   if(wantWeight()) f.push(['Weight',lbFmt(st.lb)]);
   if(wantLoad()) f.push(['Load',`${(st.wMax/1000).toFixed(1)} kW max`]);
-  f.push(['Colour depth',`${bitDepth()}-bit`]);
+  f.push(['Colour depth',`${bitDepth()}-bit`],['Frame rate',`${frameRate()} Hz`]);
   return f;
 }
 function setTitle(layer){
@@ -452,7 +452,7 @@ function drawSummary(ctx){
   const k0=circuitCalc(S.screens[0]||{},{tiles:[]});
   const y1=sheetTable(ctx,x,y,hw,`Power · ${k0.breaker} A ${k0.volts} V circuits`,
     [{h:'Screen',w:1.5},{h:'Circuits',w:.8,r:1},{h:'Tiles each',w:.9,r:1},{h:'Busiest circuit',w:1.5,r:1},{h:'',w:.6,r:1}],pr);
-  const y2=sheetTable(ctx,x+hw+24,y,hw,`Data · ${bitDepth()}-bit`,
+  const y2=sheetTable(ctx,x+hw+24,y,hw,`Data · ${capTag()}`,
     [{h:'Screen',w:1.5},{h:'Runs',w:.6,r:1},{h:'Tiles each',w:.9,r:1},{h:'Fullest port',w:1,r:1},{h:'Backup',w:1.3,r:1}],dr);
   y=Math.max(y1,y2)+14;
   /* processors */
@@ -469,7 +469,7 @@ function drawSummary(ctx){
   issues.forEach(t=>{ ctx.beginPath(); ctx.arc(x+13,y-3.5,3,0,Math.PI*2); ctx.fillStyle=C.bad; ctx.fill();
     fitTxt(ctx,t,x+24,y,w-34,`500 10.5px ${FS}`,C.head); y+=18; });
   y+=16;
-  fitTxt(ctx,`Circuits sized on ${o.useAvg?'average':'maximum'} panel draw${o.derate?' with an 80% derate':' at the full breaker rating'}. Port capacity at ${bitDepth()}-bit. Confirm against spec sheets and local code before energizing.`,
+  fitTxt(ctx,`Circuits sized on ${o.useAvg?'average':'maximum'} panel draw${o.derate?' with an 80% derate':' at the full breaker rating'}. Port capacity at ${capTag()}. Confirm against spec sheets and local code before energizing.`,
     x,y,w,`500 8.5px ${FS}`,C.faint);
   return {w:W,h:Math.max(430,y+22)};
 }

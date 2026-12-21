@@ -33,7 +33,15 @@ function syncGeo(){
 }
 function setOpt(f,v){
   if((f==='volts'||f==='breaker')&&!(v>0)) return;   /* blank or zero while typing: keep the last good value */
-  S.opt[f]=v; syncForm(); redraw(); renderSide(); save();
+  const cap=f==='bits'||f==='hz'||f==='rcv';
+  if(cap&&S.opt[f]!==v) pushUndo('port capacity');
+  S.opt[f]=v;
+  /* a new colour depth or frame rate changes what a port holds: rebuild the runs the app drew itself
+     that no longer fit, and leave hand-drawn runs for Checks to flag */
+  const redo=cap?S.screens.filter(s=>s.auto&&s.auto.data&&used(s,'data').some(ch=>runCalc(s,ch).pct>100)):[];
+  redo.forEach(s=>{ s.runs.forEach(ch=>ch.tiles=[]); dataBuild(s); });
+  syncForm(); redraw(); renderSlots(); renderSide(); save();
+  if(redo.length) setStatus(`Data rebuilt on ${redo.map(scName).join(', ')} to fit ${capTag()} ports · ${MODK}Z to undo`,'info');
 }
 function setScreenUnit(id){ pushUndo('processor assignment'); sc().procRef=id; sc().card=freeCard(unitOf(sc()),sc()); syncForm(); renderSlots(); renderSide(); redraw(); save(); }
 /* which output card of a modular processor this screen's runs come off */
@@ -326,7 +334,7 @@ function dataBuild(s){
 }
 function autoData(s){
   const p=panelById(s.panelId), k=dataBuild(s);
-  if(!k){ setStatus('One '+p.model+' is more than a port can carry at '+bitDepth()+'-bit'); return; }
+  if(!k){ setStatus('One '+p.model+' is more than a port can carry at '+capTag()); return; }
   const {L,cap,avail}=k, runs=L.runs;
   if(!runs.length){ setStatus('No tiles to map'); return; }
   const side={left:'down the left side',right:'down the right side',top:'along the top',bottom:'along the bottom'}[L.feed];

@@ -72,7 +72,7 @@ function renderEmpty(){
     <h3>Blank canvas</h3>
     <div class="hint">Every screen you add starts with these settings.</div>
     ${row('LED panel',p?`${escp(p.brand+' '+p.model)}<small>${p.pitch} mm · ${p.pw}×${p.ph} px</small>`:'<em>None chosen</em>',"openLib('panel')")}
-    ${row('Processor',pr.id!=='none'?`${escp((pr.brand?pr.brand+' ':'')+pr.model)}<small>${pr.total?pr.ports+' ports · '+pxN(portCap(pr))+' px each at '+bitDepth()+'-bit':'no capacity check'}</small>`:'<em>None chosen</em>',"openLib('proc')")}
+    ${row('Processor',pr.id!=='none'?`${escp((pr.brand?pr.brand+' ':'')+pr.model)}<small>${pr.total?pr.ports+' ports · '+pxN(portCap(pr))+' px each at '+capTag():'no capacity check'}</small>`:'<em>None chosen</em>',"openLib('proc')")}
     ${row('Power',`${o.volts} V · ${o.breaker} A breaker<small>${basis}</small>`,"openSettings('power')")}
     <div class="es-row"><span class="k">Data home runs</span><span class="v"><select onchange="S.defFeed=this.value;save()">
       ${['auto','top','bottom','left','right'].map(f=>`<option value="${f}" ${(S.defFeed||'auto')===f?'selected':''}>${f[0].toUpperCase()+f.slice(1)}</option>`).join('')}</select></span></div>
@@ -145,7 +145,7 @@ function renderSide(){
     <div class="row"><span>Processor</span><span class="v">${escp(unitLabel(unitOf(s)))}</span></div>
     <div class="row"><span>Processor load${mates.length>1?' · '+mates.length+' screens':''}</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
     <div class="row"><span>Ports used</span><span class="v ${unitLoad(unitOf(s)).over?'w':''}">${unitLoad(unitOf(s)).used} / ${unitLoad(unitOf(s)).ports||'—'}</span></div>
-    <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+bitDepth()+'-bit':'—'}</span></div>
+    <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+capTag():'—'}</span></div>
     <div class="row"><span>Load max / avg</span><span class="v">${(t.wMax/1000).toFixed(2)} / ${(t.wAvg/1000).toFixed(2)} kW</span></div>
     <div class="row"><span>No power</span><span class="v ${t.noPwr?'w':''}">${t.noPwr} tiles</span></div>
     <div class="row"><span>No data</span><span class="v ${t.noDat?'w':''}">${t.noDat} tiles</span></div>`;
@@ -179,7 +179,7 @@ function syncForm(){
   an.style.display=(mode==='data'?tp:mode==='power'&&tc)?'':'none';
   an.textContent=mode==='power'
     ? (tc?`A ${o.breaker} A circuit at ${o.volts} V carries up to ${tc} tile${tc===1?'':'s'} (${o.useAvg?'average':'max'} watts${o.derate?', 80% derate':''})`:'')
-    : (tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${bitDepth()}-bit${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'');
+    : (tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${capTag()}${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'');
   document.getElementById('aoLen').placeholder=tc?'Auto · '+tc:'Auto';
   const pk=document.getElementById('panelPick');
   pk.innerHTML=p
@@ -208,7 +208,7 @@ function syncForm(){
   }
   const rk=document.getElementById('procPick');
   rk.innerHTML=pr
-    ? `<span class="t">${escp((pr.brand?pr.brand+' ':'')+pr.model)}</span><span class="s">${pr.total?(pr.ports+' ports · '+pxN(portCap(pr))+' px each · '+bitDepth()+'-bit'):'no capacity check'}</span>`
+    ? `<span class="t">${escp((pr.brand?pr.brand+' ':'')+pr.model)}</span><span class="s">${pr.total?(pr.ports+' ports · '+pxN(portCap(pr))+' px each · '+capTag()):'no capacity check'}</span>`
     : `<span class="t" style="color:var(--ac)">Choose a processor model…</span><span class="s">enables port capacity checks</span>`;
   rk.style.borderColor=pr?'':'var(--ac)';
   document.getElementById('procWarn').textContent=(pr&&pr.v===0)?'⚠ Port count or capacity unconfirmed.':'';
@@ -251,6 +251,14 @@ function syncForm(){
     g('cbNote').textContent='Every data run gets its own Cat6 home run from the processor.';
   }
   document.getElementById('vBits').value=String(o.bits||8);
+  const hz=document.getElementById('vHz');
+  if(!hz.options.length) hz.innerHTML=HZS.map(v=>`<option value="${v}">${v} Hz${v===60?' — published capacity':''}</option>`).join('');
+  hz.value=String(frameRate());
+  document.getElementById('vRcv').value=o.rcv==='a10sp'?'a10sp':'armor';
+  const pc=k=>Math.round(k*100)+'%';
+  document.getElementById('vCapNote').textContent=`Each port carries ${pc(bitFactor({brand:'NovaStar'}))} of its published figure on NovaStar`
+    +` and ${pc(bitFactor({}))} on other brands at ${capTag()}.`
+    +(frameRate()<60?' Below 60 Hz the 60 Hz figure is kept, to stay on the safe side.':'');
   document.getElementById('vDetail').value=o.detail;
   document.getElementById('vSnap').checked=o.snap!==false;
   document.getElementById('vFront').classList.toggle('on',!o.rear);

@@ -237,7 +237,7 @@ function pmOverviewCanvas(M){
   const pr=[...new Set(M.L.map(o=>o.unit&&unitProc(o.unit).model).filter(Boolean))];
   t(`${(S.name||'Untitled Project').toUpperCase()} — PIXEL MAP`,80,60,76,'#fff',1);
   t([S.venue,`composition ${M.compW} × ${M.compH}`,`${M.outs.length} output${M.outs.length===1?'':'s'}`,
-     `${units().length} × ${pr.join(', ')||'processor'}`,`${bitDepth()}-bit`].filter(Boolean).join('  ·  '),80,160,34,'#a0aab9',0);
+     `${units().length} × ${pr.join(', ')||'processor'}`,`${capTag()}`].filter(Boolean).join('  ·  '),80,160,34,'#a0aab9',0);
   let y=250; sec(y,`RESOLUME COMPOSITION  ·  ${M.compW} × ${M.compH}`);
   const cw=W-160, sc=cw/M.compW, ch=M.compH*sc;
   x.save(); x.translate(80,y+80); x.scale(sc,sc); pmDead(x,M.compW,M.compH);

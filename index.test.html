@@ -1482,13 +1482,21 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
 
       </div>
       <div class="stpane" data-p="data">
-        <p class="stlead">Port capacity scales with colour depth.</p>
+        <p class="stlead">Port and processor capacity drop with deeper colour and faster frame rates.</p>
       <div class="f" style="margin-top:6px"><label>Colour depth</label>
         <select id="vBits" onchange="setOpt('bits',+this.value)">
           <option value="8">8-bit — full published capacity</option>
-          <option value="10">10-bit — 80% of port capacity</option>
-          <option value="12">12-bit — 67% of port capacity</option>
+          <option value="10">10-bit</option>
+          <option value="12">12-bit</option>
         </select></div>
+      <div class="f"><label>Frame rate</label>
+        <select id="vHz" onchange="setOpt('hz',+this.value)"></select></div>
+      <div class="f"><label>NovaStar receiving cards</label>
+        <select id="vRcv" onchange="setOpt('rcv',this.value)">
+          <option value="armor">Armor (A5s, A8s, A10s Plus…)</option>
+          <option value="a10sp">A10s Pro</option>
+        </select></div>
+      <div class="hint" id="vCapNote"></div>
       </div>
       <div class="stpane" data-p="display">
         <p class="stlead">How the drawings look, on screen and in exports.</p>
@@ -2152,13 +2160,21 @@ const defExp=()=>({show:'',venue:'',author:'',date:'',rev:'',
   nums:true,refs:true,legend:true,hops:false,backup:true,weight:true,load:true,
   paper:'letter',orient:'auto',cover:true,bw:false});
 const expOf=()=>(S.exp=Object.assign(defExp(),S.exp||{}));
-/* published port figures are 8-bit; higher depths cost bandwidth proportionally */
-const BITF={8:1,10:0.8,12:2/3};
+/* published port figures are 8-bit at 60 Hz. Deeper colour and faster frame rates both cost
+   bandwidth. NovaStar's tables (MX40 Pro spec) halve a port at 10/12-bit on Armor cards
+   (A10s Pro keeps 75% at 10-bit); the rest scale with bits. Above 60 Hz capacity falls as 60/Hz;
+   below 60 Hz we keep the 60 Hz figure rather than count on the extra room. */
+const BITF={8:1,10:0.8,12:2/3}, NS_BITF={8:1,10:0.5,12:0.5}, NS_A10={8:1,10:0.75,12:0.5};
+const HZS=[24,25,30,50,60,72,100,120,144,240];
 const bitDepth=()=>((S.opt&&S.opt.bits)||8);
-const bitFactor=()=>BITF[bitDepth()]||1;
-const portCap=pr=>Math.round((pr.pp||0)*bitFactor());
+const frameRate=()=>((S.opt&&S.opt.hz)||60);
+const hzFactor=()=>Math.min(1,60/frameRate());
+const bitTable=pr=>pr&&pr.brand==='NovaStar'?(S.opt&&S.opt.rcv==='a10sp'?NS_A10:NS_BITF):BITF;
+const bitFactor=pr=>(bitTable(pr)[bitDepth()]||1)*hzFactor();
+const capTag=()=>`${bitDepth()}-bit ${frameRate()} Hz`;
+const portCap=pr=>Math.round((pr.pp||0)*bitFactor(pr));
 const pxN=n=>Math.round(n).toLocaleString('en-US');   /* exact pixel counts, as the spec sheets print them */
-const procCap=pr=>Math.round((pr.total||0)*bitFactor());
+const procCap=pr=>Math.round((pr.total||0)*bitFactor(pr));
 const wantWeight=()=>!XO||XO.weight;
 const wantLoad=()=>!XO||XO.load;
 const titleShow=()=>(XO&&XO.show)||S.name||'Untitled Project';
@@ -2319,13 +2335,15 @@ function blankScreen(n,x,y){
     backup:{mode:'none',pairs:{},procId:''},units:0,portMap:{},x:x||0,y:y||0};
 }
 const blankProject=()=>({name:'Untitled Project',venue:'',customPanels:[],
-  opt:{volts:120,breaker:20,derate:true,useAvg:false,rear:true,showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,procShared:true},
+  opt:{volts:120,breaker:20,derate:true,useAvg:false,rear:true,showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,hz:60,rcv:'armor',procShared:true},
   screens:[blankScreen(1,0,0)]});
 
 function normalize(){
   S.opt=Object.assign({volts:120,breaker:20,derate:true,useAvg:false,rear:true,
-    showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,procShared:true},S.opt||{});
+    showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,hz:60,rcv:'armor',procShared:true},S.opt||{});
   if(!BITF[S.opt.bits]) S.opt.bits=8;
+  if(!HZS.includes(S.opt.hz)) S.opt.hz=60;
+  if(S.opt.rcv!=='a10sp') S.opt.rcv='armor';
   S.exp=Object.assign(defExp(),S.exp||{});
   if(!THEMES[S.opt.ui]) S.opt.ui='indigo';
   applyTheme(S.opt.ui);
@@ -2435,8 +2453,8 @@ function legendGroups(s,sp,sd){
         t:`${ch.name}   ${portShort(s,ch)}   ${LT(s,ch).length} tiles   ${(k.px/1000).toFixed(0)}k px`}; });
     const cd=cardOf(s);                  /* which output card the runs go home to */
     if(it.length) g.push({title:units().length>1
-      ?`DATA \u2014 ${unitLabel(unitOf(s)).toUpperCase()}${cd?' \u00b7 CARD '+cd:''} \u00b7 ${bitDepth()}-BIT`
-      :cd?`DATA RUNS \u2014 CARD ${cd} \u00b7 ${bitDepth()}-BIT`:`DATA RUNS \u2014 MAIN \u00b7 ${bitDepth()}-BIT`,short:cd?`CARD ${cd} DATA`:'DATA RUNS',items:it});
+      ?`DATA \u2014 ${unitLabel(unitOf(s)).toUpperCase()}${cd?' \u00b7 CARD '+cd:''} \u00b7 ${capTag().toUpperCase()}`
+      :cd?`DATA RUNS \u2014 CARD ${cd} \u00b7 ${capTag().toUpperCase()}`:`DATA RUNS \u2014 MAIN \u00b7 ${capTag().toUpperCase()}`,short:cd?`CARD ${cd} DATA`:'DATA RUNS',items:it});
     const bk=bkOf(s), bit=[];
     if(bkMode(s)==='device') bit.push({c:C.violet,dash:2,
       t:`Every port mirrored on ${bkDeviceName(s)}`,
@@ -2888,7 +2906,7 @@ function pullRows(){
       out.data.push([`Cat6 shielded home run — ${L} ft`,n,'processor to first panel']));
   }
   if(dJump) out.data.push([`Cat6 jumper — ${C0.dJump} ft`,dJump,'panel to panel']);
-  out.data.push([`Data ports in use`,totalD,`${runs} main + ${backups} backup · ${bitDepth()}-bit`]);
+  out.data.push([`Data ports in use`,totalD,`${runs} main + ${backups} backup · ${capTag()}`]);
 
   out.notes.push(`Power: ${C0.trunk==='soca'?`Socapex ${C0.soca}-circuit trunk with ${brk} breakouts`:`individual ${brk} runs`}, ${BRK[C0.pJumpType]||brk} jumpers between panels.`);
   out.notes.push(`Data: ${C0.feed==='fiber'?`fibre to ${cvtSpec().name} at the wall, Cat6 from the converter onward`:'Cat6 direct from the processor'}.`);
@@ -3033,7 +3051,7 @@ function screenFacts(s){
   if(wantLoad()) f.push(['Load',`${(t.wMax/1000).toFixed(1)} kW max`]);
   f.push(['Processor',pr.id==='none'?'none':`${unitLabel(unitOf(s))} · ${pr.model}`]);
   if(cardOf(s)) f.push(['Output card',`Card ${cardOf(s)} of ${pr.ncards} · ${pr.cardName}`]);
-  if(pr.id!=='none') f.push(['Colour depth',`${bitDepth()}-bit`]);
+  if(pr.id!=='none') f.push(['Colour depth',`${bitDepth()}-bit`],['Frame rate',`${frameRate()} Hz`]);
   return f;
 }
 function setFacts(){
@@ -3045,7 +3063,7 @@ function setFacts(){
   f.push(['Tiles',String(st.tiles)]);
   if(wantWeight()) f.push(['Weight',lbFmt(st.lb)]);
   if(wantLoad()) f.push(['Load',`${(st.wMax/1000).toFixed(1)} kW max`]);
-  f.push(['Colour depth',`${bitDepth()}-bit`]);
+  f.push(['Colour depth',`${bitDepth()}-bit`],['Frame rate',`${frameRate()} Hz`]);
   return f;
 }
 function setTitle(layer){
@@ -3425,7 +3443,7 @@ function drawSummary(ctx){
   const k0=circuitCalc(S.screens[0]||{},{tiles:[]});
   const y1=sheetTable(ctx,x,y,hw,`Power · ${k0.breaker} A ${k0.volts} V circuits`,
     [{h:'Screen',w:1.5},{h:'Circuits',w:.8,r:1},{h:'Tiles each',w:.9,r:1},{h:'Busiest circuit',w:1.5,r:1},{h:'',w:.6,r:1}],pr);
-  const y2=sheetTable(ctx,x+hw+24,y,hw,`Data · ${bitDepth()}-bit`,
+  const y2=sheetTable(ctx,x+hw+24,y,hw,`Data · ${capTag()}`,
     [{h:'Screen',w:1.5},{h:'Runs',w:.6,r:1},{h:'Tiles each',w:.9,r:1},{h:'Fullest port',w:1,r:1},{h:'Backup',w:1.3,r:1}],dr);
   y=Math.max(y1,y2)+14;
   /* processors */
@@ -3442,7 +3460,7 @@ function drawSummary(ctx){
   issues.forEach(t=>{ ctx.beginPath(); ctx.arc(x+13,y-3.5,3,0,Math.PI*2); ctx.fillStyle=C.bad; ctx.fill();
     fitTxt(ctx,t,x+24,y,w-34,`500 10.5px ${FS}`,C.head); y+=18; });
   y+=16;
-  fitTxt(ctx,`Circuits sized on ${o.useAvg?'average':'maximum'} panel draw${o.derate?' with an 80% derate':' at the full breaker rating'}. Port capacity at ${bitDepth()}-bit. Confirm against spec sheets and local code before energizing.`,
+  fitTxt(ctx,`Circuits sized on ${o.useAvg?'average':'maximum'} panel draw${o.derate?' with an 80% derate':' at the full breaker rating'}. Port capacity at ${capTag()}. Confirm against spec sheets and local code before energizing.`,
     x,y,w,`500 8.5px ${FS}`,C.faint);
   return {w:W,h:Math.max(430,y+22)};
 }
@@ -4005,7 +4023,15 @@ function syncGeo(){
 }
 function setOpt(f,v){
   if((f==='volts'||f==='breaker')&&!(v>0)) return;   /* blank or zero while typing: keep the last good value */
-  S.opt[f]=v; syncForm(); redraw(); renderSide(); save();
+  const cap=f==='bits'||f==='hz'||f==='rcv';
+  if(cap&&S.opt[f]!==v) pushUndo('port capacity');
+  S.opt[f]=v;
+  /* a new colour depth or frame rate changes what a port holds: rebuild the runs the app drew itself
+     that no longer fit, and leave hand-drawn runs for Checks to flag */
+  const redo=cap?S.screens.filter(s=>s.auto&&s.auto.data&&used(s,'data').some(ch=>runCalc(s,ch).pct>100)):[];
+  redo.forEach(s=>{ s.runs.forEach(ch=>ch.tiles=[]); dataBuild(s); });
+  syncForm(); redraw(); renderSlots(); renderSide(); save();
+  if(redo.length) setStatus(`Data rebuilt on ${redo.map(scName).join(', ')} to fit ${capTag()} ports · ${MODK}Z to undo`,'info');
 }
 function setScreenUnit(id){ pushUndo('processor assignment'); sc().procRef=id; sc().card=freeCard(unitOf(sc()),sc()); syncForm(); renderSlots(); renderSide(); redraw(); save(); }
 /* which output card of a modular processor this screen's runs come off */
@@ -4298,7 +4324,7 @@ function dataBuild(s){
 }
 function autoData(s){
   const p=panelById(s.panelId), k=dataBuild(s);
-  if(!k){ setStatus('One '+p.model+' is more than a port can carry at '+bitDepth()+'-bit'); return; }
+  if(!k){ setStatus('One '+p.model+' is more than a port can carry at '+capTag()); return; }
   const {L,cap,avail}=k, runs=L.runs;
   if(!runs.length){ setStatus('No tiles to map'); return; }
   const side={left:'down the left side',right:'down the right side',top:'along the top',bottom:'along the bottom'}[L.feed];
@@ -4498,7 +4524,7 @@ function renderEmpty(){
     <h3>Blank canvas</h3>
     <div class="hint">Every screen you add starts with these settings.</div>
     ${row('LED panel',p?`${escp(p.brand+' '+p.model)}<small>${p.pitch} mm · ${p.pw}×${p.ph} px</small>`:'<em>None chosen</em>',"openLib('panel')")}
-    ${row('Processor',pr.id!=='none'?`${escp((pr.brand?pr.brand+' ':'')+pr.model)}<small>${pr.total?pr.ports+' ports · '+pxN(portCap(pr))+' px each at '+bitDepth()+'-bit':'no capacity check'}</small>`:'<em>None chosen</em>',"openLib('proc')")}
+    ${row('Processor',pr.id!=='none'?`${escp((pr.brand?pr.brand+' ':'')+pr.model)}<small>${pr.total?pr.ports+' ports · '+pxN(portCap(pr))+' px each at '+capTag():'no capacity check'}</small>`:'<em>None chosen</em>',"openLib('proc')")}
     ${row('Power',`${o.volts} V · ${o.breaker} A breaker<small>${basis}</small>`,"openSettings('power')")}
     <div class="es-row"><span class="k">Data home runs</span><span class="v"><select onchange="S.defFeed=this.value;save()">
       ${['auto','top','bottom','left','right'].map(f=>`<option value="${f}" ${(S.defFeed||'auto')===f?'selected':''}>${f[0].toUpperCase()+f.slice(1)}</option>`).join('')}</select></span></div>
@@ -4571,7 +4597,7 @@ function renderSide(){
     <div class="row"><span>Processor</span><span class="v">${escp(unitLabel(unitOf(s)))}</span></div>
     <div class="row"><span>Processor load${mates.length>1?' · '+mates.length+' screens':''}</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
     <div class="row"><span>Ports used</span><span class="v ${unitLoad(unitOf(s)).over?'w':''}">${unitLoad(unitOf(s)).used} / ${unitLoad(unitOf(s)).ports||'—'}</span></div>
-    <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+bitDepth()+'-bit':'—'}</span></div>
+    <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+capTag():'—'}</span></div>
     <div class="row"><span>Load max / avg</span><span class="v">${(t.wMax/1000).toFixed(2)} / ${(t.wAvg/1000).toFixed(2)} kW</span></div>
     <div class="row"><span>No power</span><span class="v ${t.noPwr?'w':''}">${t.noPwr} tiles</span></div>
     <div class="row"><span>No data</span><span class="v ${t.noDat?'w':''}">${t.noDat} tiles</span></div>`;
@@ -4605,7 +4631,7 @@ function syncForm(){
   an.style.display=(mode==='data'?tp:mode==='power'&&tc)?'':'none';
   an.textContent=mode==='power'
     ? (tc?`A ${o.breaker} A circuit at ${o.volts} V carries up to ${tc} tile${tc===1?'':'s'} (${o.useAvg?'average':'max'} watts${o.derate?', 80% derate':''})`:'')
-    : (tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${bitDepth()}-bit${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'');
+    : (tp?`Each port carries up to ${tp} tiles (${pxN(portPx(s))} px at ${capTag()}${pr&&portCap(pr)?'':', standard port until a processor is picked'})`:'');
   document.getElementById('aoLen').placeholder=tc?'Auto · '+tc:'Auto';
   const pk=document.getElementById('panelPick');
   pk.innerHTML=p
@@ -4634,7 +4660,7 @@ function syncForm(){
   }
   const rk=document.getElementById('procPick');
   rk.innerHTML=pr
-    ? `<span class="t">${escp((pr.brand?pr.brand+' ':'')+pr.model)}</span><span class="s">${pr.total?(pr.ports+' ports · '+pxN(portCap(pr))+' px each · '+bitDepth()+'-bit'):'no capacity check'}</span>`
+    ? `<span class="t">${escp((pr.brand?pr.brand+' ':'')+pr.model)}</span><span class="s">${pr.total?(pr.ports+' ports · '+pxN(portCap(pr))+' px each · '+capTag()):'no capacity check'}</span>`
     : `<span class="t" style="color:var(--ac)">Choose a processor model…</span><span class="s">enables port capacity checks</span>`;
   rk.style.borderColor=pr?'':'var(--ac)';
   document.getElementById('procWarn').textContent=(pr&&pr.v===0)?'⚠ Port count or capacity unconfirmed.':'';
@@ -4677,6 +4703,14 @@ function syncForm(){
     g('cbNote').textContent='Every data run gets its own Cat6 home run from the processor.';
   }
   document.getElementById('vBits').value=String(o.bits||8);
+  const hz=document.getElementById('vHz');
+  if(!hz.options.length) hz.innerHTML=HZS.map(v=>`<option value="${v}">${v} Hz${v===60?' — published capacity':''}</option>`).join('');
+  hz.value=String(frameRate());
+  document.getElementById('vRcv').value=o.rcv==='a10sp'?'a10sp':'armor';
+  const pc=k=>Math.round(k*100)+'%';
+  document.getElementById('vCapNote').textContent=`Each port carries ${pc(bitFactor({brand:'NovaStar'}))} of its published figure on NovaStar`
+    +` and ${pc(bitFactor({}))} on other brands at ${capTag()}.`
+    +(frameRate()<60?' Below 60 Hz the 60 Hz figure is kept, to stay on the safe side.':'');
   document.getElementById('vDetail').value=o.detail;
   document.getElementById('vSnap').checked=o.snap!==false;
   document.getElementById('vFront').classList.toggle('on',!o.rear);
@@ -4704,7 +4738,7 @@ function libRows(){
         hay:`${p.brand} ${p.series||''} ${p.model} ${p.pitch} ${p.pw}x${p.ph} ${p.pw} ${p.ph}`.toLowerCase()}))
     : PROCS.map(p=>({id:p.id,sel:p.id===sc0.procId,v:p.v,pop:p.pop,
         n:p.brand?`${p.brand} ${p.model}`:p.model,
-        sub:p.total?`${(procCap(p)/1e6).toFixed(1)}M px · ${p.ports}× ${p.pt} · ${pxN(portCap(p))} px per port @ ${bitDepth()}-bit`:'skip capacity checking',
+        sub:p.total?`${(procCap(p)/1e6).toFixed(1)}M px · ${p.ports}× ${p.pt} · ${pxN(portCap(p))} px per port @ ${capTag()}`:'skip capacity checking',
         hay:`${p.brand} ${p.model} ${p.pt}`.toLowerCase()}));
 }
 function libItem(r){
@@ -6885,7 +6919,7 @@ const scrRuns=s=>s.runs.filter(r=>runInUse(s,r)).length;
 /* A modular chassis (H5) takes its own input per output card, so with a card given
    the limits are that card's, not one input for the whole processor. */
 function pmCapPx(u,c){ const pr=unitProc(u);
-  const cap=c&&pr.ncards?Math.round(pr.cardPx*bitFactor()):(pr&&pr.total)?procCap(pr):Infinity;
+  const cap=c&&pr.ncards?Math.round(pr.cardPx*bitFactor(pr)):(pr&&pr.total)?procCap(pr):Infinity;
   return Math.min(cap,pmOf().outPx); }
 function pmCapPorts(u,c){ const pr=unitProc(u); return c&&pr.ncards?pr.cardPorts:(pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
 const cardName=(u,c)=>c?`${unitLabel(u)} card ${c}`:unitLabel(u);
@@ -7462,7 +7496,7 @@ function pmOverviewCanvas(M){
   const pr=[...new Set(M.L.map(o=>o.unit&&unitProc(o.unit).model).filter(Boolean))];
   t(`${(S.name||'Untitled Project').toUpperCase()} — PIXEL MAP`,80,60,76,'#fff',1);
   t([S.venue,`composition ${M.compW} × ${M.compH}`,`${M.outs.length} output${M.outs.length===1?'':'s'}`,
-     `${units().length} × ${pr.join(', ')||'processor'}`,`${bitDepth()}-bit`].filter(Boolean).join('  ·  '),80,160,34,'#a0aab9',0);
+     `${units().length} × ${pr.join(', ')||'processor'}`,`${capTag()}`].filter(Boolean).join('  ·  '),80,160,34,'#a0aab9',0);
   let y=250; sec(y,`RESOLUME COMPOSITION  ·  ${M.compW} × ${M.compH}`);
   const cw=W-160, sc=cw/M.compW, ch=M.compH*sc;
   x.save(); x.translate(80,y+80); x.scale(sc,sc); pmDead(x,M.compW,M.compH);
@@ -7958,7 +7992,7 @@ function xlsxExport(){
 
     sect('PROCESSING',1,['Item','Qty needed','Qty pulled','Notes','Location','✓']);
     P.procs.forEach(([n,q])=>rows.push({c:[n,{v:q},'','','','']}));
-    rows.push({c:[`Colour depth in use: ${bitDepth()}-bit`,'','','','','']});
+    rows.push({c:[`Port capacity figured at ${capTag()}`,'','','','','']});
     blanks(BLANK);
 
     sect('POWER',2,['Item','Qty needed','Qty pulled','Notes','Location','✓']);

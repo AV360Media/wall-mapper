@@ -7,7 +7,7 @@ const scrRuns=s=>s.runs.filter(r=>runInUse(s,r)).length;
 /* A modular chassis (H5) takes its own input per output card, so with a card given
    the limits are that card's, not one input for the whole processor. */
 function pmCapPx(u,c){ const pr=unitProc(u);
-  const cap=c&&pr.ncards?Math.round(pr.cardPx*bitFactor()):(pr&&pr.total)?procCap(pr):Infinity;
+  const cap=c&&pr.ncards?Math.round(pr.cardPx*bitFactor(pr)):(pr&&pr.total)?procCap(pr):Infinity;
   return Math.min(cap,pmOf().outPx); }
 function pmCapPorts(u,c){ const pr=unitProc(u); return c&&pr.ncards?pr.cardPorts:(pr&&pr.ports)?Math.min(pr.ports,SLOTS):SLOTS; }
 const cardName=(u,c)=>c?`${unitLabel(u)} card ${c}`:unitLabel(u);

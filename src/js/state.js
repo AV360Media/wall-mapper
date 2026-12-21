@@ -9,13 +9,21 @@ const defExp=()=>({show:'',venue:'',author:'',date:'',rev:'',
   nums:true,refs:true,legend:true,hops:false,backup:true,weight:true,load:true,
   paper:'letter',orient:'auto',cover:true,bw:false});
 const expOf=()=>(S.exp=Object.assign(defExp(),S.exp||{}));
-/* published port figures are 8-bit; higher depths cost bandwidth proportionally */
-const BITF={8:1,10:0.8,12:2/3};
+/* published port figures are 8-bit at 60 Hz. Deeper colour and faster frame rates both cost
+   bandwidth. NovaStar's tables (MX40 Pro spec) halve a port at 10/12-bit on Armor cards
+   (A10s Pro keeps 75% at 10-bit); the rest scale with bits. Above 60 Hz capacity falls as 60/Hz;
+   below 60 Hz we keep the 60 Hz figure rather than count on the extra room. */
+const BITF={8:1,10:0.8,12:2/3}, NS_BITF={8:1,10:0.5,12:0.5}, NS_A10={8:1,10:0.75,12:0.5};
+const HZS=[24,25,30,50,60,72,100,120,144,240];
 const bitDepth=()=>((S.opt&&S.opt.bits)||8);
-const bitFactor=()=>BITF[bitDepth()]||1;
-const portCap=pr=>Math.round((pr.pp||0)*bitFactor());
+const frameRate=()=>((S.opt&&S.opt.hz)||60);
+const hzFactor=()=>Math.min(1,60/frameRate());
+const bitTable=pr=>pr&&pr.brand==='NovaStar'?(S.opt&&S.opt.rcv==='a10sp'?NS_A10:NS_BITF):BITF;
+const bitFactor=pr=>(bitTable(pr)[bitDepth()]||1)*hzFactor();
+const capTag=()=>`${bitDepth()}-bit ${frameRate()} Hz`;
+const portCap=pr=>Math.round((pr.pp||0)*bitFactor(pr));
 const pxN=n=>Math.round(n).toLocaleString('en-US');   /* exact pixel counts, as the spec sheets print them */
-const procCap=pr=>Math.round((pr.total||0)*bitFactor());
+const procCap=pr=>Math.round((pr.total||0)*bitFactor(pr));
 const wantWeight=()=>!XO||XO.weight;
 const wantLoad=()=>!XO||XO.load;
 const titleShow=()=>(XO&&XO.show)||S.name||'Untitled Project';
@@ -176,13 +184,15 @@ function blankScreen(n,x,y){
     backup:{mode:'none',pairs:{},procId:''},units:0,portMap:{},x:x||0,y:y||0};
 }
 const blankProject=()=>({name:'Untitled Project',venue:'',customPanels:[],
-  opt:{volts:120,breaker:20,derate:true,useAvg:false,rear:true,showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,procShared:true},
+  opt:{volts:120,breaker:20,derate:true,useAvg:false,rear:true,showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,hz:60,rcv:'armor',procShared:true},
   screens:[blankScreen(1,0,0)]});
 
 function normalize(){
   S.opt=Object.assign({volts:120,breaker:20,derate:true,useAvg:false,rear:true,
-    showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,procShared:true},S.opt||{});
+    showPower:true,showData:false,detail:'standard',snap:true,ui:'indigo',bits:8,hz:60,rcv:'armor',procShared:true},S.opt||{});
   if(!BITF[S.opt.bits]) S.opt.bits=8;
+  if(!HZS.includes(S.opt.hz)) S.opt.hz=60;
+  if(S.opt.rcv!=='a10sp') S.opt.rcv='armor';
   S.exp=Object.assign(defExp(),S.exp||{});
   if(!THEMES[S.opt.ui]) S.opt.ui='indigo';
   applyTheme(S.opt.ui);

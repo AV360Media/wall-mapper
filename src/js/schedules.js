@@ -128,7 +128,7 @@ function pullRows(){
       out.data.push([`Cat6 shielded home run — ${L} ft`,n,'processor to first panel']));
   }
   if(dJump) out.data.push([`Cat6 jumper — ${C0.dJump} ft`,dJump,'panel to panel']);
-  out.data.push([`Data ports in use`,totalD,`${runs} main + ${backups} backup · ${bitDepth()}-bit`]);
+  out.data.push([`Data ports in use`,totalD,`${runs} main + ${backups} backup · ${capTag()}`]);
 
   out.notes.push(`Power: ${C0.trunk==='soca'?`Socapex ${C0.soca}-circuit trunk with ${brk} breakouts`:`individual ${brk} runs`}, ${BRK[C0.pJumpType]||brk} jumpers between panels.`);
   out.notes.push(`Data: ${C0.feed==='fiber'?`fibre to ${cvtSpec().name} at the wall, Cat6 from the converter onward`:'Cat6 direct from the processor'}.`);

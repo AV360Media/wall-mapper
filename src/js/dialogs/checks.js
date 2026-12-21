@@ -27,6 +27,11 @@ function checks(){
   pmAudit().forEach(a=>out.push(a.kind==='note'
     ? (/output card/.test(a.detail)?{lvl:'warn',t:escp(a.title),d:escp(a.detail),proc:1,auto:1}:{lvl:'warn',t:escp(a.title),d:escp(a.detail),pm:1})
     : {lvl:'bad',auto:1,t:escp(a.title),d:escp(a.detail)}));
+  /* extra pre-load-in checks from the LED-ops work: [{level:'error'|'warn', screen, msg}] */
+  if(typeof opsChecks==='function') try{ opsChecks().forEach(c=>{
+    const i=c.screen==null?-1:typeof c.screen==='number'?c.screen:S.screens.findIndex(x=>x===c.screen||x.id===c.screen||x.name===c.screen);
+    out.push({lvl:c.level==='error'?'bad':'warn',t:escp(c.msg),d:c.detail?escp(c.detail):(i>=0?escp(scName(S.screens[i])):''),go:i>=0?[i,c.mode||'data']:null});
+  }); }catch(e){ console.error(e); }
   units().forEach(u=>{ if(unitProc(u).id==='none'&&S.screens.some(x=>unitOf(x)===u))
     out.push({lvl:'warn',t:`${escp(unitLabel(u))} has no model`,d:'Pick one so port and pixel limits can be checked.',unit:u.id}); });
   return out;

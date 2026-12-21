@@ -50,6 +50,7 @@ function renderProcs(){
                 <option value="">Move to…</option>
                 ${spots.filter(p=>!(p.u===u&&p.c===c)).map(p=>`<option value="${p.v}">${escp(p.n)}</option>`).join('')}
                 <option value="__new">A new ${escp(none?'processor':pr.model)}</option></select>
+              ${typeof prScreenTools==='function'?prScreenTools(s,i):''}
               <button class="btn sm ghost" onclick="openSplit(${i})" title="Cut this screen into two, each half on its own processor or card">Split…</button>
             </div>`; }).join(''):'<div class="pr-empty">Nothing on this yet</div>'}
         </div>`; }).join('')}

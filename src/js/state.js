@@ -168,7 +168,7 @@ const visible=()=>focusIdx!=null?[S.screens[focusIdx]]:S.screens;
 
 function makeSlots(kind){
   const pal=kind==='power'?PW_PAL:DT_PAL, pre=kind==='power'?'C':'P';
-  return Array.from({length:SLOTS},(_,i)=>({id:kind+(i+1),name:pre+(i+1),color:pal[i],port:i+1,tiles:[]}));
+  return Array.from({length:nSlots(kind)},(_,i)=>({id:kind+(i+1),name:pre+(i+1),color:pal[i%pal.length],port:i+1,tiles:[]}));
 }
 function blankScreen(n,x,y){
   return {id:uid('s'),name:'Screen '+n,panelId:'',procId:'',
@@ -201,7 +201,7 @@ function normalize(){
     ['volts','breaker','derate','useAvg','rear','showPower','showData','detail'].forEach(f=>{ if(s[f]!==undefined) delete s[f]; });
     ['circuits','runs'].forEach(f=>{
       const kind=f==='circuits'?'power':'data', fresh=makeSlots(kind), old=s[f]||[];
-      old.forEach((ch,j)=>{ if(j<SLOTS&&ch&&ch.tiles){ fresh[j].tiles=ch.tiles.slice(); if(ch.name) fresh[j].name=ch.name; } });
+      old.forEach((ch,j)=>{ if(j<nSlots(kind)&&ch&&ch.tiles){ fresh[j].tiles=ch.tiles.slice(); if(ch.name) fresh[j].name=ch.name; } });
       s[f]=fresh;
     });
     s.backup=Object.assign({mode:'none',pairs:{},procId:'',unitRef:''},s.backup||{});

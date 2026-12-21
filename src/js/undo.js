@@ -9,7 +9,7 @@ function restore(entry){
   cur=Math.max(0,Math.min(entry.cur||0,S.screens.length-1));
   if(focusIdx!=null&&focusIdx>=S.screens.length) exitFocus();
   const a=entry.act||active;
-  active={power:Math.min(Math.max(a.power|0,0),SLOTS-1),data:Math.min(Math.max(a.data|0,0),SLOTS-1)};
+  active={power:Math.min(Math.max(a.power|0,0),CSLOTS-1),data:Math.min(Math.max(a.data|0,0),SLOTS-1)};
   renderTabs();
   if(entry.mode&&entry.mode!==mode) setMode(entry.mode);   /* show the layer the change belongs to */
   else { syncForm(); renderSlots(); redraw(); }

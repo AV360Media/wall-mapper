@@ -25,9 +25,12 @@
       <button data-m="data" title="Data (D)" onclick="setMode('data')"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg><span>Data</span></button>
     </div>
     <div class="rail-sp"></div>
-    <button class="rail-btn" data-tip="Pixel map" onclick="openPM()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
-    <button class="rail-btn" data-tip="Projects" onclick="openProjects()"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
-    <button class="rail-btn" data-tip="Settings" onclick="openSettings()"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <div class="rail-tools">
+    <button class="rail-btn lab" onclick="openProcs()" title="Processors: what feeds each screen, splits and load"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="1.5"/><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 8h.01M7 16h.01"/></svg><span>Processors</span></button>
+    <button class="rail-btn lab" onclick="openPM()" title="Pixel map for the media server"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Pixel map</span></button>
+    <button class="rail-btn lab" onclick="openProjects()" title="Open, duplicate or start a project"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></button>
+    <button class="rail-btn lab" onclick="openSettings()" title="Power, cabling, data and display settings for this project"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span></button>
+    </div>
     <button class="thm rail-btn" data-tip="Light or dark" onclick="toggleUITheme()">
       <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
       <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -48,17 +51,8 @@
         <div class="hgroup" id="inspGrp">
           <button class="btn ghost ico" id="inspBtn" onclick="togglePanel('insp')" title="Show or hide the details panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
         </div>
-        <div class="menu" id="exMenu">
-      <button class="btn pri" onclick="toggleMenu('exMenu',event)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export <span class="car">▾</span></button>
-      <div class="menu-pop right">
-        <button id="pdfBtn" onclick="closeMenus();exportPDF()"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>PDF drawing set…</button>
-        <button id="pngBtn" onclick="closeMenus();exportPNG()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg>PNG image</button>
-        <button id="xlsBtn" onclick="closeMenus();xlsxExport()"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>Pull list (Excel)</button>
-        <button onclick="closeMenus();openLabels()"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg>Cable labels…</button>
-        <button onclick="closeMenus();pmDownloadResolume()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Resolume preset (.xml)</button>
-        <button onclick="closeMenus();openShare()"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Crew link (view only)…</button>
-      </div>
-    </div>
+        <button class="ckpill" id="ckPill" style="display:none" onclick="openChecks()"></button>
+        <button class="btn pri" id="exBtn" onclick="openExports()"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button>
       </div>
       <input type="file" id="imp" accept=".json,application/json,text/json,text/plain" onchange="importJSON(this.files[0])" />
     </header>
@@ -113,9 +107,10 @@
           </div>
           <div class="hint" id="aoNote" style="display:none;margin:-2px 0 6px"></div>
           <div class="g2">
-            <button class="btn sm" onclick="autoChain()">Auto-build</button>
+            <button class="btn sm" onclick="autoChain()" title="Build this screen only">Auto-build</button>
             <button class="btn sm ghost dgr" onclick="clearChains()">Clear</button>
           </div>
+          <button class="btn sm pri" id="aoAll" style="width:100%;margin-top:6px" onclick="autoAll()">Auto-build every screen</button>
           <button class="btn sm ghost" id="bkBtn" style="width:100%;margin-top:6px;display:none" onclick="openBackup()">Backup…</button>
           <div class="hint" id="bkNote"></div>
         </div>
@@ -145,8 +140,7 @@
           <select id="scCard" onchange="setScreenCard(+this.value)"></select></div>
         <button class="picker" id="procPick" onclick="openLib('proc')" style="display:none"></button>
         <div class="warn" id="procWarn"></div>
-        <div id="unitList" style="margin-top:8px"></div>
-        <button class="btn sm ghost" style="width:100%" onclick="newUnit()">+ Add processor</button>
+        <button class="btn sm" style="width:100%;margin-top:8px" onclick="openProcs()">Processors, cards and splits…</button>
       </details>
     </aside>
 
@@ -221,6 +215,42 @@
       <button class="btn ghost" id="nwProjects" style="display:none;margin-right:auto" onclick="nwDismiss();openProjects()">All projects…</button>
       <button class="btn" id="nwCancel" onclick="nwDismiss()">Cancel</button>
       <button class="btn pri" id="nwGo" onclick="nwCreate()">Create project</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask hide" id="ckModal">
+  <div class="modal" style="width:560px">
+    <h3>Checks <span class="sub">what still needs doing before the show</span></h3>
+    <div class="list" id="ckBody"></div>
+    <div class="hint" id="ckNote" style="margin-top:10px"></div>
+    <div class="acts">
+      <button class="btn" onclick="closeMask('ckModal')">Close</button>
+      <button class="btn pri" id="ckFix" onclick="fixAll()">Fix all</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask hide" id="xhModal">
+  <div class="modal" style="width:760px">
+    <h3>Export</h3>
+    <div id="xhReady"></div>
+    <div id="xhBody" style="overflow-y:auto"></div>
+    <div class="acts"><span></span><button class="btn" onclick="closeMask('xhModal')">Close</button></div>
+  </div>
+</div>
+
+<div class="mask hide" id="prModal">
+  <div class="modal" style="width:760px">
+    <h3>Processors <span class="sub">what each screen feeds from</span></h3>
+    <div class="hint" style="margin:-4px 0 12px">Each screen runs from one processor, or one output card on a modular one like the H5. Use Move to… to change it, or Split… to cut a wide screen so each part runs from its own processor or card.</div>
+    <div class="list" id="prBody" style="max-height:58vh"></div>
+    <div class="hint" id="prNote" style="margin-top:10px"></div>
+    <div class="acts">
+      <button class="btn" onclick="prAddUnit()">+ Add processor</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="prAuto" onclick="prAuto()" title="Move screens between cards and processors, split any that are too big, and add processors if needed">Spread out automatically</button>
+      <button class="btn pri" onclick="closeMask('prModal')">Done</button>
     </div>
   </div>
 </div>
@@ -801,6 +831,8 @@
 <!--#include js/dialogs/backup.js-->
 <!--#include js/dialogs/setup.js-->
 <!--#include js/dialogs/split.js-->
+<!--#include js/dialogs/checks.js-->
+<!--#include js/dialogs/procs.js-->
 <!--#include js/export/drawings.js-->
 <!--#include js/export/pdf-fonts.js-->
 <!--#include js/export/pdf.js-->
@@ -816,6 +848,7 @@
 <!--#include js/pixelmap/resolume.js-->
 <!--#include js/export/motion-mp4.js-->
 <!--#include js/export/xlsx.js-->
+<!--#include js/export/hub.js-->
 <!--#include js/projects/library.js-->
 <!--#include js/projects/batch.js-->
 <!--#include js/cloud/ui.js-->

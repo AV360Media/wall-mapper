@@ -90,7 +90,10 @@ function renderSlots(){
   if(mode!=='power'&&mode!=='data') return;
   const s=sc(), list=chains(s,mode), ct=document.getElementById('chainTitle');
   if(ct) ct.textContent=mode==='power'?'Pick a circuit':'Pick a port'+(cardOf(s)?' \u00b7 Card '+cardOf(s):'');
-  document.getElementById('slots').innerHTML=list.map((ch,i)=>{
+  /* power has room for 120 circuits; show 20, and five more past the last one in use */
+  let last=-1; list.forEach((ch,i)=>{ if(ch.tiles.length) last=i; });
+  const shown=mode==='power'?Math.min(list.length,Math.max(20,Math.ceil((last+6)/5)*5,active.power+1)):list.length;
+  document.getElementById('slots').innerHTML=list.slice(0,shown).map((ch,i)=>{
     const n=LT(s,ch).length, hidden=ch.tiles.length-n, bk=mode==='data'&&isBackupRun(s,ch);
     const owner=mode==='data'?portOwner(unitOf(s),i,s):null;
     if(owner) return `<div class="slot taken" title="Port ${i+1} is already used on ${escp(owner.name)}">
@@ -104,7 +107,7 @@ function renderSlots(){
   }).join('');
 }
 function renderSide(){
-  renderEmpty(); if(!sc()) return;
+  renderEmpty(); renderChecks(); if(!sc()) return;
   const s=sc(), t=totals(s), pr=procOf(s);
   { const pn=panelById(s.panelId), n=document.getElementById('inspName'), sub=document.getElementById('inspSub');
     if(n) n.textContent=(s.name||'Screen').trim();

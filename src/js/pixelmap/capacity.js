@@ -16,8 +16,16 @@ function pmFitsOne(list,u,c){
   const pm=pmOf(); if(!list.length) return true;
   if(list.reduce((a,x)=>a+scrPx(x),0)>pmCapPx(u,c)) return false;
   if(list.reduce((a,x)=>a+scrRuns(x),0)>pmCapPorts(u,c)) return false;
+  if(list.some(x=>scrH(x)>pm.outH)) return true;   /* taller than an output: its own note, and no number of processors fixes it */
   const pk=pmPackBlocks(list.map((x,i)=>({w:scrW(x),h:scrH(x),i})),pm.outW,pm.outH);
   return !!pk&&pk.W*pk.H<=pm.outPx;
+}
+/* does this list of screens fit one processor? on a modular one, spread biggest first over its cards */
+function unitFits(list,u){
+  const pr=unitProc(u); if(!pr.ncards) return pmFitsOne(list,u);
+  const bins=Array.from({length:pr.ncards},()=>[]);
+  return list.slice().sort((a,b)=>scrPx(b)-scrPx(a)).every(s=>{
+    const k=bins.findIndex((b,j)=>pmFitsOne(b.concat([s]),u,j+1)); if(k<0) return false; bins[k].push(s); return true; });
 }
 /* every problem, with what it would take to fix it */
 function pmAudit(){
@@ -67,7 +75,7 @@ function pmAudit(){
 function pmRebalancePlan(u){
   const ss=S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)).sort((a,b)=>scrPx(b)-scrPx(a));
   const bins=[[]];
-  ss.forEach(s=>{ let b=bins.find(b=>pmFitsOne(b.concat([s]),u)); if(!b){ b=[]; bins.push(b); } b.push(s); });
+  ss.forEach(s=>{ let b=bins.find(b=>unitFits(b.concat([s]),u)); if(!b){ b=[]; bins.push(b); } b.push(s); });
   return bins.filter(b=>b.length);
 }
 function pmRebalance(u){
@@ -127,7 +135,7 @@ function pmApplyFixes(list){
     const s=S.screens.find(x=>x.id===i.id); if(!s) return;
     const parts=pmSplitScreen(s,i.n); split++;
     const u=unitOf(parts[0]);                     /* each section on its own processor where needed */
-    parts.forEach((p,k)=>{ if(k>0&&!pmFitsOne(S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)),u)){
+    parts.forEach((p,k)=>{ if(k>0&&!unitFits(S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)),u)){
       let nu=units().find(x=>x!==u&&x.procId===u.procId&&!S.screens.some(q=>unitOf(q)===x));
       if(!nu){ nu=addUnit(u.procId); added++; } p.procRef=nu.id; } });
   });
@@ -138,6 +146,7 @@ function pmApplyFixes(list){
     const more=pmAudit().filter(i=>i.kind==='rebalance'); if(!more.length) break;
     more.forEach(i=>{ const u=units().find(x=>x.id===i.id); if(u) added+=pmRebalance(u); });
   }
+  units().forEach(u=>cardBalance(u));            /* modular processors: spread over their cards */
   const moved=pmFixPorts();
   return {split,added,moved};
 }

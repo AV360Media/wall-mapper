@@ -164,7 +164,7 @@ function runExport(){
   doExportPDF();
 }
 async function doExportPDF(){
-  const b=document.getElementById('pdfBtn'); b.disabled=true; b.textContent='Building…';
+  const b=document.getElementById('pdfBtn')||{}; b.disabled=true; setStatus('Building the PDF…');
   const wasFocus=focusIdx, opts=Object.assign({},expOf(),{sheet:true});
   try{
     const r=withPrint(()=>{ XO=opts; focusIdx=null; return buildSheetsPDF(opts); });
@@ -172,7 +172,7 @@ async function doExportPDF(){
     download(await r.blob,fileBase()+'.pdf');
     setStatus('PDF downloaded — '+r.n+' sheets');
   }catch(e){ console.error(e); setStatus('PDF failed: '+e.message); }
-  finally{ XO=null; focusIdx=wasFocus; b.disabled=false; b.textContent='PDF drawing set…'; redraw(); }
+  finally{ XO=null; focusIdx=wasFocus; b.disabled=false; redraw(); }
 }
 function exportPNG(){
   if(needScreen()) return;

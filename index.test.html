@@ -1024,6 +1024,72 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
 .stabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .stabs button{flex-shrink:0}
 .testtag{white-space:nowrap}
+
+/* rail tools: labelled, like the modes above them */
+.rail-tools{display:flex;flex-direction:column;gap:2px;width:100%;align-items:center}
+.rail-btn.lab{width:100%;height:auto;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px}
+.rail-btn.lab span{font-size:10px;font-weight:500;line-height:1;white-space:nowrap}
+
+/* checks pill in the header */
+.ckpill{display:inline-flex;align-items:center;gap:7px;border-radius:99px;padding:8px 14px 8px 9px;font:inherit;font-size:12.5px;font-weight:550;cursor:pointer;
+  border:1px solid var(--line2);background:var(--surface);color:var(--tx);transition:transform .2s}
+.ckpill:hover{transform:translateY(-1px)}
+.ckpill i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:#fff}
+.ckpill.ok i{background:var(--ok)}
+.ckpill.bad{border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
+.ckpill.bad i{background:var(--bad)}
+
+/* checks list */
+.ck{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;background:var(--inner);margin-bottom:6px}
+.ck>i{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--bad)}
+.ck.warn>i{background:var(--warn)}
+.ck-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ck-t b{font-size:12.5px;font-weight:600}
+.ck-t span{font-size:11.5px;color:var(--tx2);line-height:1.45}
+.ck-ok{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:12px;background:color-mix(in srgb,var(--ok) 10%,var(--inner))}
+.ck-ok b{color:var(--ok);font-size:14px}
+.ck-ok span{font-size:12px;color:var(--tx2)}
+
+/* export window */
+.xh-ready{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 14px;border-radius:12px;font-size:12px;margin-bottom:6px}
+.xh-ready.ok{background:color-mix(in srgb,var(--ok) 10%,var(--inner))}
+.xh-ready.ok b{color:var(--ok)}
+.xh-ready.bad{background:color-mix(in srgb,var(--bad) 10%,var(--inner))}
+.xh-ready.bad b{color:var(--bad)}
+#xhBody .grp{margin:16px 0 8px}
+.xh-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.xh{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:4px;text-align:left;padding:12px;border-radius:12px;
+  background:var(--inner);border:1px solid var(--line);color:var(--tx);font:inherit;cursor:pointer;transition:border-color .15s,transform .2s}
+.xh:hover{border-color:var(--ac);transform:translateY(-1px)}
+.xh svg{grid-row:1/3;width:22px;height:22px;stroke:var(--ac);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.xh-t{display:flex;align-items:baseline;gap:8px}
+.xh-t b{font-size:13px;font-weight:600}
+.xh-t em{font-style:normal;font-size:10.5px;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em}
+.xh-d{font-size:11.5px;color:var(--tx2);line-height:1.45}
+
+/* processors window */
+.pr-u{background:var(--inner);border-radius:14px;padding:12px;margin-bottom:10px}
+.pr-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pr-h .u-nm{font-size:14px;flex:1;min-width:120px}
+.pr-h select{width:auto}
+.pr-lane{margin-top:10px;padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
+.pr-lh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.pr-lh b{font-size:12px;min-width:56px}
+.pr-bar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.pr-bar .u-trk{width:110px}
+.pr-s{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.pr-sn{font-size:12.5px;font-weight:600;cursor:pointer}
+.pr-sn:hover{color:var(--ac)}
+.pr-sd{flex:1;font-size:11px;color:var(--tx3)}
+.pr-s select{width:auto;max-width:200px}
+.pr-empty{font-size:11.5px;color:var(--tx3);padding:4px 0}
+.pr-u select{appearance:none;-webkit-appearance:none;cursor:pointer;font:inherit;font-size:11.5px;padding:5px 26px 5px 10px;border-radius:var(--r-sm);
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;
+  border:1px solid var(--line2);color:var(--tx)}
+.pr-h select{background-color:var(--inner)}
+.xh{align-content:start}
+.ckpill.warn{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
+.ckpill.warn i{background:var(--warn)}
 </style>
 </head>
 <body>
@@ -1037,9 +1103,12 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
       <button data-m="data" title="Data (D)" onclick="setMode('data')"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 8-6-16-3 8H2"/></svg><span>Data</span></button>
     </div>
     <div class="rail-sp"></div>
-    <button class="rail-btn" data-tip="Pixel map" onclick="openPM()"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
-    <button class="rail-btn" data-tip="Projects" onclick="openProjects()"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
-    <button class="rail-btn" data-tip="Settings" onclick="openSettings()"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <div class="rail-tools">
+    <button class="rail-btn lab" onclick="openProcs()" title="Processors: what feeds each screen, splits and load"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="1.5"/><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 8h.01M7 16h.01"/></svg><span>Processors</span></button>
+    <button class="rail-btn lab" onclick="openPM()" title="Pixel map for the media server"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Pixel map</span></button>
+    <button class="rail-btn lab" onclick="openProjects()" title="Open, duplicate or start a project"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projects</span></button>
+    <button class="rail-btn lab" onclick="openSettings()" title="Power, cabling, data and display settings for this project"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span></button>
+    </div>
     <button class="thm rail-btn" data-tip="Light or dark" onclick="toggleUITheme()">
       <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
       <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -1060,17 +1129,8 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
         <div class="hgroup" id="inspGrp">
           <button class="btn ghost ico" id="inspBtn" onclick="togglePanel('insp')" title="Show or hide the details panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
         </div>
-        <div class="menu" id="exMenu">
-      <button class="btn pri" onclick="toggleMenu('exMenu',event)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export <span class="car">▾</span></button>
-      <div class="menu-pop right">
-        <button id="pdfBtn" onclick="closeMenus();exportPDF()"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>PDF drawing set…</button>
-        <button id="pngBtn" onclick="closeMenus();exportPNG()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg>PNG image</button>
-        <button id="xlsBtn" onclick="closeMenus();xlsxExport()"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>Pull list (Excel)</button>
-        <button onclick="closeMenus();openLabels()"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/></svg>Cable labels…</button>
-        <button onclick="closeMenus();pmDownloadResolume()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Resolume preset (.xml)</button>
-        <button onclick="closeMenus();openShare()"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Crew link (view only)…</button>
-      </div>
-    </div>
+        <button class="ckpill" id="ckPill" style="display:none" onclick="openChecks()"></button>
+        <button class="btn pri" id="exBtn" onclick="openExports()"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button>
       </div>
       <input type="file" id="imp" accept=".json,application/json,text/json,text/plain" onchange="importJSON(this.files[0])" />
     </header>
@@ -1125,9 +1185,10 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
           </div>
           <div class="hint" id="aoNote" style="display:none;margin:-2px 0 6px"></div>
           <div class="g2">
-            <button class="btn sm" onclick="autoChain()">Auto-build</button>
+            <button class="btn sm" onclick="autoChain()" title="Build this screen only">Auto-build</button>
             <button class="btn sm ghost dgr" onclick="clearChains()">Clear</button>
           </div>
+          <button class="btn sm pri" id="aoAll" style="width:100%;margin-top:6px" onclick="autoAll()">Auto-build every screen</button>
           <button class="btn sm ghost" id="bkBtn" style="width:100%;margin-top:6px;display:none" onclick="openBackup()">Backup…</button>
           <div class="hint" id="bkNote"></div>
         </div>
@@ -1157,8 +1218,7 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
           <select id="scCard" onchange="setScreenCard(+this.value)"></select></div>
         <button class="picker" id="procPick" onclick="openLib('proc')" style="display:none"></button>
         <div class="warn" id="procWarn"></div>
-        <div id="unitList" style="margin-top:8px"></div>
-        <button class="btn sm ghost" style="width:100%" onclick="newUnit()">+ Add processor</button>
+        <button class="btn sm" style="width:100%;margin-top:8px" onclick="openProcs()">Processors, cards and splits…</button>
       </details>
     </aside>
 
@@ -1233,6 +1293,42 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
       <button class="btn ghost" id="nwProjects" style="display:none;margin-right:auto" onclick="nwDismiss();openProjects()">All projects…</button>
       <button class="btn" id="nwCancel" onclick="nwDismiss()">Cancel</button>
       <button class="btn pri" id="nwGo" onclick="nwCreate()">Create project</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask hide" id="ckModal">
+  <div class="modal" style="width:560px">
+    <h3>Checks <span class="sub">what still needs doing before the show</span></h3>
+    <div class="list" id="ckBody"></div>
+    <div class="hint" id="ckNote" style="margin-top:10px"></div>
+    <div class="acts">
+      <button class="btn" onclick="closeMask('ckModal')">Close</button>
+      <button class="btn pri" id="ckFix" onclick="fixAll()">Fix all</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask hide" id="xhModal">
+  <div class="modal" style="width:760px">
+    <h3>Export</h3>
+    <div id="xhReady"></div>
+    <div id="xhBody" style="overflow-y:auto"></div>
+    <div class="acts"><span></span><button class="btn" onclick="closeMask('xhModal')">Close</button></div>
+  </div>
+</div>
+
+<div class="mask hide" id="prModal">
+  <div class="modal" style="width:760px">
+    <h3>Processors <span class="sub">what each screen feeds from</span></h3>
+    <div class="hint" style="margin:-4px 0 12px">Each screen runs from one processor, or one output card on a modular one like the H5. Use Move to… to change it, or Split… to cut a wide screen so each part runs from its own processor or card.</div>
+    <div class="list" id="prBody" style="max-height:58vh"></div>
+    <div class="hint" id="prNote" style="margin-top:10px"></div>
+    <div class="acts">
+      <button class="btn" onclick="prAddUnit()">+ Add processor</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="prAuto" onclick="prAuto()" title="Move screens between cards and processors, split any that are too big, and add processors if needed">Spread out automatically</button>
+      <button class="btn pri" onclick="closeMask('prModal')">Done</button>
     </div>
   </div>
 </div>
@@ -1963,7 +2059,9 @@ const PROCS=[
  {id:'cl-x20',brand:'Colorlight',model:'X20',total:11800000,ports:20,pp:655000,pt:'GbE',v:0},
  {id:'cl-z8',brand:'Colorlight',model:'Z8',total:47180000,ports:16,pp:2940000,pt:'5G Ethernet',v:1}
 ];
-const SLOTS=20;
+const SLOTS=20;                  /* data ports a screen can use */
+const CSLOTS=120;                /* power circuits a screen can use: a big wall needs well over 20 */
+const nSlots=kind=>kind==='power'?CSLOTS:SLOTS;
 /* 20 colours spread across the full hue circle, ordered so no two chains
    within three positions look alike. Min ΔE 29.5 on screen, 25.7 in print. */
 const PW_PAL=['#fc7200','#108cfe','#03cd80','#f84f3f','#9374fe','#49ba12','#e79a58','#f15def','#09aeef','#eaa700',
@@ -2213,7 +2311,7 @@ const visible=()=>focusIdx!=null?[S.screens[focusIdx]]:S.screens;
 
 function makeSlots(kind){
   const pal=kind==='power'?PW_PAL:DT_PAL, pre=kind==='power'?'C':'P';
-  return Array.from({length:SLOTS},(_,i)=>({id:kind+(i+1),name:pre+(i+1),color:pal[i],port:i+1,tiles:[]}));
+  return Array.from({length:nSlots(kind)},(_,i)=>({id:kind+(i+1),name:pre+(i+1),color:pal[i%pal.length],port:i+1,tiles:[]}));
 }
 function blankScreen(n,x,y){
   return {id:uid('s'),name:'Screen '+n,panelId:'',procId:'',
@@ -2246,7 +2344,7 @@ function normalize(){
     ['volts','breaker','derate','useAvg','rear','showPower','showData','detail'].forEach(f=>{ if(s[f]!==undefined) delete s[f]; });
     ['circuits','runs'].forEach(f=>{
       const kind=f==='circuits'?'power':'data', fresh=makeSlots(kind), old=s[f]||[];
-      old.forEach((ch,j)=>{ if(j<SLOTS&&ch&&ch.tiles){ fresh[j].tiles=ch.tiles.slice(); if(ch.name) fresh[j].name=ch.name; } });
+      old.forEach((ch,j)=>{ if(j<nSlots(kind)&&ch&&ch.tiles){ fresh[j].tiles=ch.tiles.slice(); if(ch.name) fresh[j].name=ch.name; } });
       s[f]=fresh;
     });
     s.backup=Object.assign({mode:'none',pairs:{},procId:'',unitRef:''},s.backup||{});
@@ -3601,7 +3699,7 @@ function restore(entry){
   cur=Math.max(0,Math.min(entry.cur||0,S.screens.length-1));
   if(focusIdx!=null&&focusIdx>=S.screens.length) exitFocus();
   const a=entry.act||active;
-  active={power:Math.min(Math.max(a.power|0,0),SLOTS-1),data:Math.min(Math.max(a.data|0,0),SLOTS-1)};
+  active={power:Math.min(Math.max(a.power|0,0),CSLOTS-1),data:Math.min(Math.max(a.data|0,0),SLOTS-1)};
   renderTabs();
   if(entry.mode&&entry.mode!==mode) setMode(entry.mode);   /* show the layer the change belongs to */
   else { syncForm(); renderSlots(); redraw(); }
@@ -4083,6 +4181,7 @@ function applyTile(t,remove){
   }
   if(mode==='arrange') return;
   const ch=chains(s,mode)[active[mode]]; if(!ch) return;
+  if(s.auto) s.auto[mode]=0;                      /* drawn by hand now: Fix all leaves it alone */
   if(remove){
     let hit=false;
     chains(s,mode).forEach(o=>{ const i=o.tiles.indexOf(t); if(i>=0){ o.tiles.splice(i,1); hit=true; } });
@@ -4099,29 +4198,31 @@ function autoChain(){
   if(!panelById(sc().panelId)){ setStatus('Pick an LED panel first'); return; }
   pushUndo(mode==='power'?'auto-build circuits':'auto-build data runs');
   const s=sc();
-  const dir=document.getElementById('aoDir').value;
   if(mode==='data') return autoData(s);
+  const typed=Math.floor(+document.getElementById('aoLen').value)||0;
+  const k=powerBuild(s,document.getElementById('aoDir').value,typed), {seq,len,need,n,max}=k;
+  if(!seq) setStatus('No tiles to map');
+  else if(seq>len*k.avail) setStatus(`Needs ${need} circuits, only ${k.avail} available — ${seq-len*k.avail} tiles left without power. Use a bigger breaker or split the screen`,'bad');
+  else setStatus(`${n} circuit${n===1?'':'s'}, ${seq%len?'up to ':''}${len} tile${len===1?'':'s'} each`
+    +(typed&&max&&typed>max?` — over the breaker, which carries ${max}`:''),typed&&max&&typed>max?'bad':'ok');
+  active.power=0;
+  syncForm(); renderSlots(); redraw(); renderSide(); save();
+}
+/* power circuits snake up and down the columns (or along the rows) from bottom left; a blank
+   length fills each breaker and shares the tiles out evenly so no circuit runs hotter than the rest */
+function powerBuild(s,dir,typed){
   const rows=[...Array(s.rows).keys()], cols=[...Array(s.cols).keys()], rb=[...rows].reverse();
   const seq=[];
   if(dir==='col') cols.forEach((c,i)=>{ (i%2?rows:rb).forEach(r=>{ if(!isOff(s,r,c)) seq.push(key(r,c)); }); });
   else rb.forEach((r,i)=>{ (i%2?[...cols].reverse():cols).forEach(c=>{ if(!isOff(s,r,c)) seq.push(key(r,c)); }); });
-  const list=chains(s,mode);
+  const list=s.circuits, max=tilesPerCircuit(s);
   list.forEach(ch=>ch.tiles=[]);
-  const u=unitOf(s);
-  const avail=list.map((ch,i)=>({ch,i}))
-    .filter(x=>!(mode==='data'&&(isBackupRun(s,x.ch)||portOwner(u,x.i,s))));
-  /* blank box: as many tiles as the breaker carries, shared out evenly so no circuit runs hotter than the rest */
-  const typed=Math.floor(+document.getElementById('aoLen').value)||0, max=tilesPerCircuit(s);
   const need=Math.ceil(seq.length/(typed||max||8));
   const len=typed||Math.ceil(seq.length/Math.max(1,need));
   let n=0;
-  for(let i=0;i<seq.length&&n<avail.length;i+=len,n++) avail[n].ch.tiles=seq.slice(i,i+len);
-  if(!seq.length) setStatus('No tiles to map');
-  else if(seq.length>len*avail.length) setStatus(`Needs ${need} circuits, only ${avail.length} available — ${seq.length-len*avail.length} tiles left without power. Use a bigger breaker or split the screen`,'bad');
-  else setStatus(`${n} circuit${n===1?'':'s'}, ${seq.length%len?'up to ':''}${len} tile${len===1?'':'s'} each`
-    +(typed&&max&&typed>max?` — over the breaker, which carries ${max}`:''),typed&&max&&typed>max?'bad':'ok');
-  active[mode]=avail.length?avail[0].i:0;
-  syncForm(); renderSlots(); redraw(); renderSide(); save();
+  for(let i=0;i<seq.length&&n<list.length;i+=len,n++) list[n].tiles=seq.slice(i,i+len);
+  s.auto=Object.assign(s.auto||{},{power:1});      /* machine-made: Fix all may rebuild it */
+  return {seq:seq.length,len,need,n,max,avail:list.length};
 }
 /* Data runs are mapped the way an LED tech would: every run is a block of whole lines
    (columns for a top or bottom feed, rows for a side feed) snaking out from the feed edge, so
@@ -4185,18 +4286,25 @@ function bestData(s,cap){
   });
   return best;
 }
+/* map one screen's data runs onto the free ports of its processor (or card) */
+function dataBuild(s){
+  const cap=tilesPerPort(s); if(!cap) return null;
+  const L=bestData(s,cap), u=unitOf(s);
+  s.runs.forEach(ch=>ch.tiles=[]);
+  const avail=s.runs.map((ch,i)=>({ch,i})).filter(x=>!(isBackupRun(s,x.ch)||portOwner(u,x.i,s)));
+  L.runs.forEach((t,n)=>{ if(avail[n]) avail[n].ch.tiles=t; });
+  s.auto=Object.assign(s.auto||{},{data:1});
+  return {L,cap,avail};
+}
 function autoData(s){
-  const p=panelById(s.panelId), cap=tilesPerPort(s);
-  if(!cap){ setStatus('One '+p.model+' is more than a port can carry at '+bitDepth()+'-bit'); return; }
-  const L=bestData(s,cap), runs=L.runs, list=s.runs, u=unitOf(s);
-  list.forEach(ch=>ch.tiles=[]);
+  const p=panelById(s.panelId), k=dataBuild(s);
+  if(!k){ setStatus('One '+p.model+' is more than a port can carry at '+bitDepth()+'-bit'); return; }
+  const {L,cap,avail}=k, runs=L.runs;
   if(!runs.length){ setStatus('No tiles to map'); return; }
-  const avail=list.map((ch,i)=>({ch,i})).filter(x=>!(isBackupRun(s,x.ch)||portOwner(u,x.i,s)));
-  runs.forEach((t,n)=>{ if(avail[n]) avail[n].ch.tiles=t; });
   const side={left:'down the left side',right:'down the right side',top:'along the top',bottom:'along the bottom'}[L.feed];
   const size=L.lo===L.hi?`${L.hi} tiles each`:`${L.lo}–${L.hi} tiles each`;
   const extra=runs.length-Math.ceil(tileCount(s)/cap);
-  if(runs.length>avail.length) setStatus(`Needs ${runs.length} ports, only ${avail.length} free — add a processor and move this screen to it`);
+  if(runs.length>avail.length) setStatus(`Needs ${runs.length} ports, only ${avail.length} free — open Processors to move this screen or split it`);
   else setStatus(`${runs.length} data run${runs.length===1?'':'s'}, ${size} (port holds ${cap}), home runs ${side}`
     +(L.nb>1?` in ${L.nb} bands`:'')
     +(extra>0?` · ${extra} port${extra===1?'':'s'} over the bare minimum so every run starts on the edge`:'')
@@ -4408,7 +4516,10 @@ function renderSlots(){
   if(mode!=='power'&&mode!=='data') return;
   const s=sc(), list=chains(s,mode), ct=document.getElementById('chainTitle');
   if(ct) ct.textContent=mode==='power'?'Pick a circuit':'Pick a port'+(cardOf(s)?' \u00b7 Card '+cardOf(s):'');
-  document.getElementById('slots').innerHTML=list.map((ch,i)=>{
+  /* power has room for 120 circuits; show 20, and five more past the last one in use */
+  let last=-1; list.forEach((ch,i)=>{ if(ch.tiles.length) last=i; });
+  const shown=mode==='power'?Math.min(list.length,Math.max(20,Math.ceil((last+6)/5)*5,active.power+1)):list.length;
+  document.getElementById('slots').innerHTML=list.slice(0,shown).map((ch,i)=>{
     const n=LT(s,ch).length, hidden=ch.tiles.length-n, bk=mode==='data'&&isBackupRun(s,ch);
     const owner=mode==='data'?portOwner(unitOf(s),i,s):null;
     if(owner) return `<div class="slot taken" title="Port ${i+1} is already used on ${escp(owner.name)}">
@@ -4422,7 +4533,7 @@ function renderSlots(){
   }).join('');
 }
 function renderSide(){
-  renderEmpty(); if(!sc()) return;
+  renderEmpty(); renderChecks(); if(!sc()) return;
   const s=sc(), t=totals(s), pr=procOf(s);
   { const pn=panelById(s.panelId), n=document.getElementById('inspName'), sub=document.getElementById('inspSub');
     if(n) n.textContent=(s.name||'Screen').trim();
@@ -5013,6 +5124,246 @@ function doSplit(){
   closeMask('splitModal'); renderTabs(); syncForm(); renderSlots(); renderSide(); fitView(); save();
   setStatus(`Split into ${A.name} (${A.cols} columns, ${unitLabel(unitOf(A))}) and ${B.name} (${B.cols} columns, ${unitLabel(unitOf(B))}) · ${MODK}Z to undo`);
 }
+/* ========================= CHECKS + MAP ALL ========================= */
+/* One list of everything that would stop the show going out, kept live in the header.
+   Fix all only ever builds mapping where there is none and moves screens between
+   processors and cards; it never redraws a run or circuit somebody laid by hand. */
+const scName=s=>(s.name||'Screen').trim();
+function checks(){
+  const out=[];
+  S.screens.forEach((s,i)=>{
+    const nm=escp(scName(s));
+    if(!panelById(s.panelId)){ out.push({lvl:'bad',t:`${nm} has no LED panel`,d:'Pick one in the Screen section.',go:[i,'layout']}); return; }
+    const t=totals(s); if(!t.tiles) return;
+    const noP=!used(s,'power').length, noD=!used(s,'data').length;
+    if(noP&&noD) out.push({lvl:'bad',auto:1,t:`${nm} has no power or data mapped`,d:`${t.tiles} tiles. Fix all builds the circuits and runs for you.`});
+    else if(noP) out.push({lvl:'bad',auto:1,t:`${nm} has no power mapped`,d:`${t.tiles} tiles. Fix all builds the circuits for you.`});
+    else if(t.noPwr) out.push(s.auto&&s.auto.power
+      ?{lvl:'bad',auto:1,t:`${t.noPwr} tile${t.noPwr===1?'':'s'} on ${nm} ${t.noPwr===1?'has':'have'} no power`,d:'The screen ran out of circuits. Fix all rebuilds them.'}
+      :{lvl:'bad',t:`${t.noPwr} tile${t.noPwr===1?'':'s'} on ${nm} ${t.noPwr===1?'has':'have'} no power`,d:'Finish the circuits by hand, or clear them and let Fix all rebuild.',go:[i,'power']});
+    const hot=used(s,'power').filter(ch=>circuitCalc(s,ch).pct>=100);
+    if(hot.length) out.push({lvl:'bad',t:`${hot.map(c=>escp(c.name)).join(', ')} on ${nm} ${hot.length===1?'is':'are'} over the breaker`,d:'Take tiles off, or use a bigger breaker in Settings.',go:[i,'power']});
+    if(noD&&!noP) out.push({lvl:'bad',auto:1,t:`${nm} has no data mapped`,d:`${t.tiles} tiles. Fix all builds the runs for you.`});
+    else if(!noD&&t.noDat) out.push(s.auto&&s.auto.data
+      ?{lvl:'bad',auto:1,t:`${t.noDat} tile${t.noDat===1?'':'s'} on ${nm} ${t.noDat===1?'has':'have'} no data`,d:'The screen ran out of ports. Fix all splits it or moves it to a processor with room, and rebuilds the runs.'}
+      :{lvl:'bad',t:`${t.noDat} tile${t.noDat===1?'':'s'} on ${nm} ${t.noDat===1?'has':'have'} no data`,d:'Finish the runs by hand, or clear them and let Fix all rebuild.',go:[i,'data']});
+    const full=used(s,'data').filter(ch=>runCalc(s,ch).pct>100);
+    if(full.length) out.push({lvl:'bad',t:`${full.map(c=>escp(c.name)).join(', ')} on ${nm} ${full.length===1?'carries':'carry'} more than a port holds`,d:'Take tiles off those runs.',go:[i,'data']});
+  });
+  pmAudit().forEach(a=>out.push(a.kind==='note'
+    ? (/output card/.test(a.detail)?{lvl:'warn',t:escp(a.title),d:escp(a.detail),proc:1,auto:1}:{lvl:'warn',t:escp(a.title),d:escp(a.detail),pm:1})
+    : {lvl:'bad',auto:1,t:escp(a.title),d:escp(a.detail)}));
+  units().forEach(u=>{ if(unitProc(u).id==='none'&&S.screens.some(x=>unitOf(x)===u))
+    out.push({lvl:'warn',t:`${escp(unitLabel(u))} has no model`,d:'Pick one so port and pixel limits can be checked.',unit:u.id}); });
+  return out;
+}
+/* the header pill: green when there is nothing left to do */
+let ckT=null;
+function renderChecks(){
+  clearTimeout(ckT);
+  ckT=setTimeout(()=>{
+    const el=document.getElementById('ckPill'); if(!el||!S) return;
+    if(!S.screens.length){ el.style.display='none'; return; }
+    const L=checks(); el.style.display='';
+    const bad=L.filter(c=>c.lvl==='bad').length;
+    el.className='ckpill '+(bad?'bad':L.length?'warn':'ok');
+    el.innerHTML=bad?`<i>!</i>${bad} to fix`:L.length?`<i>!</i>${L.length} to check`:'<i>✓</i>Ready';
+    el.title=L.length?'See what still needs doing':'Every tile has power and data, and no processor is overloaded';
+    if(!document.getElementById('ckModal').classList.contains('hide')) ckList();
+    if(!document.getElementById('xhModal').classList.contains('hide')) xhReady();
+    if(!document.getElementById('prModal').classList.contains('hide')&&!(document.activeElement||{}).matches?.('#prModal input')) renderProcs();
+  },250);
+}
+function openChecks(){ if(needScreen()) return; closeMenus(); ckList(); document.getElementById('ckModal').classList.remove('hide'); }
+function ckRow(c,k){
+  const btn=c.go?`<button class="btn sm" onclick="ckGo(${k})">Show me</button>`
+    :c.unit?`<button class="btn sm" onclick="closeMask('ckModal');pickUnitModel('${c.unit}')">Choose model</button>`
+    :c.proc?`<button class="btn sm" onclick="closeMask('ckModal');openProcs()">Processors</button>`
+    :c.pm?`<button class="btn sm" onclick="closeMask('ckModal');openPM()">Pixel map</button>`:'';
+  return `<div class="ck ${c.lvl}"><i></i><div class="ck-t"><b>${c.t}</b><span>${c.d}</span></div>${btn}</div>`;
+}
+let ckLast=[];
+function ckList(){
+  const L=ckLast=checks(), auto=L.filter(c=>c.auto).length, g=id=>document.getElementById(id);
+  g('ckBody').innerHTML=L.length?L.map(ckRow).join('')
+    :'<div class="ck-ok"><b>✓ Ready for the show</b><span>Every tile has power and data, nothing is over a breaker or a port, and every processor has room.</span></div>';
+  g('ckFix').style.display=auto?'':'none';
+  g('ckFix').textContent=auto===L.length?'Fix all':`Fix ${auto} automatically`;
+  g('ckNote').textContent=auto?`Fix all maps the screens that have nothing yet and spreads screens across processors and output cards so none is overloaded. ${MODK}Z undoes it.`:'';
+}
+function ckGo(k){
+  const c=ckLast[k]; if(!c||!c.go) return;
+  closeMask('ckModal'); closeMask('xhModal');
+  selectScreen(c.go[0]); setMode(c.go[1]);
+}
+/* even a screen's load out over the output cards of its processor: biggest first, onto the
+   first card that still takes it, so nobody has to work out which card has room */
+function cardBalance(u){
+  const pr=unitProc(u); if(!pr.ncards) return 0;
+  const ss=S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)), bins=Array.from({length:pr.ncards},()=>[]);
+  let ok=true;
+  for(let c=1;c<=pr.ncards;c++) if(!pmFitsOne(ss.filter(x=>cardOf(x)===c),u,c)) ok=false;
+  if(ok) return 0;
+  const load=b=>b.reduce((n,x)=>n+scrPx(x),0);
+  ss.slice().sort((a,b)=>scrPx(b)-scrPx(a)).forEach(s=>{   /* the emptiest card that takes it, so the load and spare room even out */
+    const fit=bins.map((b,k)=>k).filter(k=>pmFitsOne(bins[k].concat([s]),u,k+1));
+    const pool=fit.length?fit:bins.map((b,k)=>k);
+    bins[pool.reduce((m,k)=>load(bins[k])<load(bins[m])?k:m,pool[0])].push(s);
+  });
+  let moved=0;
+  bins.forEach((b,k)=>b.forEach(s=>{ if(cardOf(s)!==k+1){ s.card=k+1; moved++; } }));
+  return moved;
+}
+/* the whole show in one go: power, data, processors and cards */
+function fixAll(){
+  if(needScreen()) return;
+  pushUndo('fix all');
+  const mine=new Set(), r={pw:0,dt:0,proc:{split:0,added:0,moved:0},cards:0};
+  const settle=()=>{
+    units().forEach(u=>r.cards+=cardBalance(u));
+    const f=pmApplyFixes(pmAudit().filter(i=>i.kind!=='note'));
+    r.proc.split+=f.split; r.proc.added+=f.added; r.proc.moved+=f.moved;
+    units().forEach(u=>r.cards+=cardBalance(u));
+    pmFixPorts();
+  };
+  const was=new Map(S.screens.map(s=>[s.id,s.cols])), cut=s=>was.get(s.id)!==s.cols;
+  const live=()=>S.screens.filter(s=>panelById(s.panelId)&&totals(s).tiles), au=(s,k)=>!!(s.auto&&s.auto[k]);
+  settle();                                       /* split and spread on pixels first, so nothing gets cut mid-circuit or mid-run */
+  /* build what is missing; rebuild what the app drew itself if it came up short or was cut */
+  live().forEach(s=>{ if(!used(s,'power').length||(au(s,'power')&&(totals(s).noPwr||cut(s)))){ powerBuild(s,'col',0); r.pw++; } });
+  const redo=live().filter(s=>!used(s,'data').length||(au(s,'data')&&(totals(s).noDat||cut(s))));
+  redo.forEach(s=>s.runs.forEach(ch=>ch.tiles=[]));
+  redo.forEach(s=>{ mine.add(s.id); dataBuild(s); }); r.dt=redo.length;
+  settle();
+  S.screens.forEach(s=>{ if(mine.has(s.id)&&totals(s).noDat) dataBuild(s); });   /* runs that found no free port before the spread */
+  normalize(); cur=Math.min(cur,S.screens.length-1);
+  renderTabs(); syncForm(); renderSlots(); renderSide(); redraw(); save();
+  if(typeof pmOpen!=='undefined'&&pmOpen) pmSync();
+  const b=[];
+  if(r.pw) b.push(`powered ${r.pw} screen${r.pw===1?'':'s'}`);
+  if(r.dt) b.push(`mapped data on ${r.dt}`);
+  if(r.proc.split) b.push(`split ${r.proc.split} screen${r.proc.split===1?'':'s'} too big for one card or processor`);
+  if(r.proc.added) b.push(`added ${r.proc.added} processor${r.proc.added===1?'':'s'}`);
+  if(r.cards) b.push(`moved ${r.cards} screen${r.cards===1?'':'s'} to another output card`);
+  const left=checks().length;
+  setStatus((b.length?'Fixed: '+b.join(', '):'Nothing could be fixed automatically')
+    +(left?` · ${left} left to do by hand`:'')+' · '+MODK+'Z to undo',left?'info':'ok');
+  if(!document.getElementById('ckModal').classList.contains('hide')) ckList();
+}
+/* Map every screen from the Power or Data step, not just the one on screen */
+function autoAll(){
+  if(mode!=='power'&&mode!=='data') return;
+  const ss=S.screens.filter(s=>panelById(s.panelId)&&totals(s).tiles); if(!ss.length) return;
+  const mapped=ss.filter(s=>used(s,mode).length).length;
+  if(mapped&&!confirm(`${mapped} screen${mapped===1?' already has':'s already have'} ${mode==='power'?'circuits':'data runs'}.\n\nRebuild ${mode==='power'?'power':'data'} on all ${ss.length} screens? ${MODK}Z undoes it.`)) return;
+  pushUndo(mode==='power'?'auto-build all circuits':'auto-build all data runs');
+  if(mode==='power'){
+    const typed=Math.floor(+document.getElementById('aoLen').value)||0, dir=document.getElementById('aoDir').value;
+    ss.forEach(s=>powerBuild(s,dir,typed));
+  } else {
+    ss.forEach(s=>s.runs.forEach(ch=>ch.tiles=[]));
+    ss.forEach(s=>dataBuild(s));
+  }
+  syncForm(); renderSlots(); redraw(); renderSide(); save();
+  const short=ss.filter(s=>mode==='power'?totals(s).noPwr:totals(s).noDat);
+  setStatus(`${mode==='power'?'Circuits':'Data runs'} built on ${ss.length} screen${ss.length===1?'':'s'}`
+    +(short.length?` · ${short.map(scName).join(', ')} ran out of ${mode==='power'?'circuits':'ports'}, see Checks`:''),short.length?'bad':'ok');
+}
+/* ========================= PROCESSORS WINDOW ========================= */
+/* Every processor, its output cards and the screens on each, with load bars, in one place.
+   Moving a screen, splitting a wide one and adding processors all happen here. */
+function openProcs(){ closeMenus(); renderProcs(); document.getElementById('prModal').classList.remove('hide'); }
+const prBar=(v,cap,lbl)=>{
+  const pct=cap?Math.min(100,v/cap*100):0, over=cap&&v>cap;
+  return `<div class="pr-bar"><span>${lbl}</span><div class="u-trk"><div class="u-fil" style="width:${pct}%;background:${over?'var(--bad)':pct>=85?'var(--warn)':'var(--ac)'}"></div></div></div>`;
+};
+/* every place a screen can feed from: a processor, or one card of a modular one */
+function prSpots(){
+  const o=[];
+  units().forEach(u=>{ const pr=unitProc(u);
+    if(pr.ncards) for(let c=1;c<=pr.ncards;c++) o.push({u,c,v:u.id+'|'+c,n:cardName(u,c)});
+    else o.push({u,c:0,v:u.id+'|0',n:unitLabel(u)}); });
+  return o;
+}
+function renderProcs(){
+  const el=document.getElementById('prBody'); if(!el||!S) return;
+  const spots=prSpots(), many=units().length>1;
+  el.innerHTML=units().map(u=>{
+    const pr=unitProc(u), none=pr.id==='none', mine=S.screens.filter(x=>unitOf(x)===u);
+    const lanes=pr.ncards?Array.from({length:pr.ncards},(_,k)=>k+1):[0];
+    const notes=[];
+    if(u.bkUnit) notes.push('mirrored on '+escp(unitLabel(units().find(x=>x.id===u.bkUnit))));
+    if(isBkUnit(u)) notes.push('backup for '+escp(unitLabel(bkFor(u))));
+    return `<div class="pr-u">
+      <div class="pr-h">
+        <input class="u-nm" value="${escp(u.name||'')}" placeholder="${escp(none?'Processor':pr.model)}" title="Rename this processor"
+          onkeydown="if(event.key==='Enter')this.blur()" oninput="renameUnit('${u.id}',this.value)" />
+        <button class="btn sm ${none?'pri':''}" onclick="pickUnitModel('${u.id}')">${none?'Choose a model…':escp(pr.brand+' '+pr.model)}</button>
+        ${pr.ncards?`<select title="Output cards fitted" onchange="setUnitCards('${u.id}','cards',+this.value);renderProcs()">
+          ${Array.from({length:pr.maxCards},(_,k)=>`<option value="${k+1}" ${pr.ncards===k+1?'selected':''}>${k+1} output card${k?'s':''}</option>`).join('')}</select>
+        <select title="Output card type" onchange="setUnitCards('${u.id}','cardType',this.value);renderProcs()">
+          ${pr.cards.map(c=>`<option value="${c.id}" ${pr.cardName===c.n?'selected':''}>${escp(c.n)}</option>`).join('')}</select>`:''}
+        ${many?`<button class="u-x" onclick="delUnit('${u.id}');renderProcs()" title="Remove this processor">×</button>`:''}
+      </div>
+      ${notes.length?`<div class="u-bk">${notes.join(' · ')}</div>`:''}
+      ${lanes.map(c=>{
+        const ss=mine.filter(x=>!c||cardOf(x)===c), px=ss.reduce((a,x)=>a+scrPx(x),0), runs=ss.reduce((a,x)=>a+scrRuns(x),0);
+        const capPx=none?0:pmCapPx(u,c), capP=none?0:pmCapPorts(u,c);
+        return `<div class="pr-lane">
+          <div class="pr-lh"><b>${c?'Card '+c:'Outputs'}</b>
+            ${capP?prBar(runs,capP,`${runs} / ${capP} ports`):''}
+            ${isFinite(capPx)&&capPx?prBar(px,capPx,`${fmtM(px)} / ${fmtM(capPx)} px`):''}</div>
+          ${ss.length?ss.map(s=>{ const i=S.screens.indexOf(s);
+            return `<div class="pr-s">
+              <span class="pr-sn" onclick="closeMask('prModal');selectScreen(${i})" title="Go to this screen">${escp(scName(s))}</span>
+              <span class="pr-sd">${scrW(s)} × ${scrH(s)} px · ${scrRuns(s)} run${scrRuns(s)===1?'':'s'}</span>
+              <select title="Move this screen" onchange="prMove(${i},this.value)">
+                <option value="">Move to…</option>
+                ${spots.filter(p=>!(p.u===u&&p.c===c)).map(p=>`<option value="${p.v}">${escp(p.n)}</option>`).join('')}
+                <option value="__new">A new ${escp(none?'processor':pr.model)}</option></select>
+              <button class="btn sm ghost" onclick="openSplit(${i})" title="Cut this screen into two, each half on its own processor or card">Split…</button>
+            </div>`; }).join(''):'<div class="pr-empty">Nothing on this yet</div>'}
+        </div>`; }).join('')}
+    </div>`;
+  }).join('');
+  const L=checks().filter(c=>c.auto&&!/mapped$/.test(c.t));
+  document.getElementById('prNote').innerHTML=L.length
+    ?`<span style="color:var(--bad)">${L.map(c=>c.t).join(' · ')}</span>`
+    :'Every processor and card has room for what it feeds.';
+  document.getElementById('prAuto').disabled=!L.length;
+}
+function prMove(i,v){
+  const s=S.screens[i]; if(!s||!v) return;
+  pushUndo('move screen to another processor');
+  let u, c=0;
+  if(v==='__new'){ const from=unitOf(s); u=addUnit(from?from.procId:'none'); }
+  else { const [id,cc]=v.split('|'); u=units().find(x=>x.id===id); c=+cc; }
+  if(!u) return;
+  s.procRef=u.id; s.procId=u.procId; s.card=c||freeCard(u,s);
+  const note=s.runs.some((r,k)=>runInUse(s,r)&&portOwner(u,k,s))?movePorts(s):'';
+  syncForm(); renderSlots(); renderSide(); redraw(); renderProcs(); save();
+  setStatus(`${scName(s)} now feeds from ${cardName(u,cardOf(s))}`+note);
+}
+function prAddUnit(){
+  pushUndo('add processor');
+  const base=units()[units().length-1], u=addUnit(base?base.procId:'none');
+  syncForm(); renderSide(); renderProcs(); save();
+  setStatus('Added '+unitLabel(u)+' · move screens onto it with Move to…');
+}
+/* only the processor side of Fix all: cards, splits and new processors, no mapping */
+function prAuto(){
+  pushUndo('spread screens across processors');
+  let cards=0; units().forEach(u=>cards+=cardBalance(u));
+  const f=pmApplyFixes(pmAudit().filter(i=>i.kind!=='note'));
+  units().forEach(u=>cards+=cardBalance(u)); pmFixPorts();
+  normalize(); cur=Math.min(cur,S.screens.length-1);
+  renderTabs(); syncForm(); renderSlots(); renderSide(); redraw(); renderProcs(); save();
+  const b=[];
+  if(f.split) b.push(`split ${f.split} screen${f.split===1?'':'s'}`);
+  if(f.added) b.push(`added ${f.added} processor${f.added===1?'':'s'}`);
+  if(cards) b.push(`moved ${cards} screen${cards===1?'':'s'} to another card`);
+  setStatus(b.length?'Spread out: '+b.join(', ')+' · '+MODK+'Z to undo':'Nothing needed moving');
+}
 /* ========================= EXPORT ========================= */
 function renderToCanvas(measure,paintFn){
   const probe=document.createElement('canvas').getContext('2d');
@@ -5179,7 +5530,7 @@ function runExport(){
   doExportPDF();
 }
 async function doExportPDF(){
-  const b=document.getElementById('pdfBtn'); b.disabled=true; b.textContent='Building…';
+  const b=document.getElementById('pdfBtn')||{}; b.disabled=true; setStatus('Building the PDF…');
   const wasFocus=focusIdx, opts=Object.assign({},expOf(),{sheet:true});
   try{
     const r=withPrint(()=>{ XO=opts; focusIdx=null; return buildSheetsPDF(opts); });
@@ -5187,7 +5538,7 @@ async function doExportPDF(){
     download(await r.blob,fileBase()+'.pdf');
     setStatus('PDF downloaded — '+r.n+' sheets');
   }catch(e){ console.error(e); setStatus('PDF failed: '+e.message); }
-  finally{ XO=null; focusIdx=wasFocus; b.disabled=false; b.textContent='PDF drawing set…'; redraw(); }
+  finally{ XO=null; focusIdx=wasFocus; b.disabled=false; redraw(); }
 }
 function exportPNG(){
   if(needScreen()) return;
@@ -6537,8 +6888,16 @@ function pmFitsOne(list,u,c){
   const pm=pmOf(); if(!list.length) return true;
   if(list.reduce((a,x)=>a+scrPx(x),0)>pmCapPx(u,c)) return false;
   if(list.reduce((a,x)=>a+scrRuns(x),0)>pmCapPorts(u,c)) return false;
+  if(list.some(x=>scrH(x)>pm.outH)) return true;   /* taller than an output: its own note, and no number of processors fixes it */
   const pk=pmPackBlocks(list.map((x,i)=>({w:scrW(x),h:scrH(x),i})),pm.outW,pm.outH);
   return !!pk&&pk.W*pk.H<=pm.outPx;
+}
+/* does this list of screens fit one processor? on a modular one, spread biggest first over its cards */
+function unitFits(list,u){
+  const pr=unitProc(u); if(!pr.ncards) return pmFitsOne(list,u);
+  const bins=Array.from({length:pr.ncards},()=>[]);
+  return list.slice().sort((a,b)=>scrPx(b)-scrPx(a)).every(s=>{
+    const k=bins.findIndex((b,j)=>pmFitsOne(b.concat([s]),u,j+1)); if(k<0) return false; bins[k].push(s); return true; });
 }
 /* every problem, with what it would take to fix it */
 function pmAudit(){
@@ -6588,7 +6947,7 @@ function pmAudit(){
 function pmRebalancePlan(u){
   const ss=S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)).sort((a,b)=>scrPx(b)-scrPx(a));
   const bins=[[]];
-  ss.forEach(s=>{ let b=bins.find(b=>pmFitsOne(b.concat([s]),u)); if(!b){ b=[]; bins.push(b); } b.push(s); });
+  ss.forEach(s=>{ let b=bins.find(b=>unitFits(b.concat([s]),u)); if(!b){ b=[]; bins.push(b); } b.push(s); });
   return bins.filter(b=>b.length);
 }
 function pmRebalance(u){
@@ -6648,7 +7007,7 @@ function pmApplyFixes(list){
     const s=S.screens.find(x=>x.id===i.id); if(!s) return;
     const parts=pmSplitScreen(s,i.n); split++;
     const u=unitOf(parts[0]);                     /* each section on its own processor where needed */
-    parts.forEach((p,k)=>{ if(k>0&&!pmFitsOne(S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)),u)){
+    parts.forEach((p,k)=>{ if(k>0&&!unitFits(S.screens.filter(x=>unitOf(x)===u&&panelById(x.panelId)),u)){
       let nu=units().find(x=>x!==u&&x.procId===u.procId&&!S.screens.some(q=>unitOf(q)===x));
       if(!nu){ nu=addUnit(u.procId); added++; } p.procRef=nu.id; } });
   });
@@ -6659,6 +7018,7 @@ function pmApplyFixes(list){
     const more=pmAudit().filter(i=>i.kind==='rebalance'); if(!more.length) break;
     more.forEach(i=>{ const u=units().find(x=>x.id===i.id); if(u) added+=pmRebalance(u); });
   }
+  units().forEach(u=>cardBalance(u));            /* modular processors: spread over their cards */
   const moved=pmFixPorts();
   return {split,added,moved};
 }
@@ -7572,7 +7932,7 @@ async function pmDownload(){
 const XFILL=['C0504D','4F81BD','9BBB59','8064A2','E36C0A','4BACC6','7F7F7F','943634'];
 function xlsxExport(){
   if(needScreen()) return;
-  const btn=document.getElementById('xlsBtn'); btn.disabled=true; btn.textContent='Building…';
+  const btn=document.getElementById('xlsBtn')||{}; btn.disabled=true;
   try{
     const P=pullRows(), rows=[], BLANK=3;
     const sect=(title,fi,heads)=>{
@@ -7646,9 +8006,51 @@ function xlsxExport(){
       fileBase()+' pull list.xlsx');
     setStatus('Pull list exported');
   }catch(e){ console.error(e); setStatus('XLSX failed: '+e.message); }
-  finally{ btn.disabled=false; btn.textContent='Pull list (Excel)'; }
+  finally{ btn.disabled=false; }
 }
 
+/* ========================= EXPORT WINDOW ========================= */
+/* Every file the app makes, in one window, grouped by who it is for. */
+const XH=[
+  ['For the crew',[
+    ['Drawing set','PDF','Power and data drawings for every screen, cover sheet, summary and cable schedule','exportPDF()','pdf'],
+    ['Pull list','Excel','Cabinets, cables, converters and spares to pull, plus the circuit and cable schedules','xlsxExport()','xls'],
+    ['Cable labels','Print','Flags for every power and data cable, straight to the label printer','openLabels()','tag'],
+    ['Plan view','PDF','The set from above, with curves, turns and upstage distances','openPlan()','plan'],
+    ['Crew link','Phone','A view-only link with the drawings and schedules, nothing to install','openShare()','link']]],
+  ['For the media server',[
+    ['Pixel map','Open','Lay out the composition and outputs, pick a test pattern, download images and motion tests','openPM()','grid'],
+    ['Pixel map images','.zip','Composition, every output, slice test patterns, slice list and the Resolume preset','pmDownload()','zip'],
+    ['Resolume preset','.xml','Advanced Output slices, ready to load in Resolume Arena','pmDownloadResolume()','scr']]],
+  ['Save a copy',[
+    ['Picture of the canvas','PNG','What you see on screen now, as an image','exportPNG()','img'],
+    ['Project file','.json','The whole project, to back up or open on another computer','exportJSON()','file']]]];
+const XH_ICO={
+  pdf:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  xls:'<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+  tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.5"/>',
+  plan:'<path d="M3 17c4-6 14-6 18 0"/><path d="M12 21v-3"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  zip:'<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
+  scr:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  img:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'};
+function openExports(){
+  if(needScreen()) return; closeMenus();
+  document.getElementById('xhBody').innerHTML=XH.map(([g,items])=>`<div class="grp">${g}</div><div class="xh-g">`
+    +items.map(([t,k,d,fn,ic])=>`<button class="xh" onclick="closeMask('xhModal');${fn}">
+      <svg viewBox="0 0 24 24">${XH_ICO[ic]}</svg><span class="xh-t"><b>${t}</b><em>${k}</em></span><span class="xh-d">${d}</span></button>`).join('')
+    +'</div>').join('');
+  xhReady(); document.getElementById('xhModal').classList.remove('hide');
+}
+function xhReady(){
+  const L=checks(), el=document.getElementById('xhReady');
+  el.className='xh-ready '+(L.length?'bad':'ok');
+  el.innerHTML=L.length
+    ?`<span><b>${L.length} thing${L.length===1?'':'s'} to sort out first.</b> The paperwork will show the gaps until they are fixed.</span><button class="btn sm" onclick="closeMask('xhModal');openChecks()">See what</button>`
+    :'<span><b>✓ Ready.</b> Every tile has power and data and every processor has room.</span>';
+}
 /* ========================= PROJECT LIBRARY ========================= */
 const IDX='wm:index', PKEY=id=>'wm:p:'+id, CURKEY='wm:current', LEGACY='wallmap';
 let projId=null, projIndex=[];
@@ -8163,6 +8565,8 @@ async function openShare(){
   if(needScreen()) return;
   closeMenus();
   const d=JSON.parse(JSON.stringify(S)); d.shared=Date.now();
+  d.screens.forEach(q=>['circuits','runs'].forEach(f=>{      /* empty slots come back on load: keep the link short */
+    let n=q[f].length; while(n&&!q[f][n-1].tiles.length) n--; q[f]=q[f].slice(0,n); }));
   const link=location.origin+location.pathname+'#v='+await packProject(d);
   const g=id=>document.getElementById(id);
   g('shLink').value=link;

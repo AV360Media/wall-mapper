@@ -19,6 +19,8 @@ async function openShare(){
   if(needScreen()) return;
   closeMenus();
   const d=JSON.parse(JSON.stringify(S)); d.shared=Date.now();
+  d.screens.forEach(q=>['circuits','runs'].forEach(f=>{      /* empty slots come back on load: keep the link short */
+    let n=q[f].length; while(n&&!q[f][n-1].tiles.length) n--; q[f]=q[f].slice(0,n); }));
   const link=location.origin+location.pathname+'#v='+await packProject(d);
   const g=id=>document.getElementById(id);
   g('shLink').value=link;

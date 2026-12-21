@@ -2,7 +2,7 @@
 const XFILL=['C0504D','4F81BD','9BBB59','8064A2','E36C0A','4BACC6','7F7F7F','943634'];
 function xlsxExport(){
   if(needScreen()) return;
-  const btn=document.getElementById('xlsBtn'); btn.disabled=true; btn.textContent='Building…';
+  const btn=document.getElementById('xlsBtn')||{}; btn.disabled=true;
   try{
     const P=pullRows(), rows=[], BLANK=3;
     const sect=(title,fi,heads)=>{
@@ -76,6 +76,6 @@ function xlsxExport(){
       fileBase()+' pull list.xlsx');
     setStatus('Pull list exported');
   }catch(e){ console.error(e); setStatus('XLSX failed: '+e.message); }
-  finally{ btn.disabled=false; btn.textContent='Pull list (Excel)'; }
+  finally{ btn.disabled=false; }
 }
 

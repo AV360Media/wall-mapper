@@ -209,6 +209,7 @@ function applyTile(t,remove){
   }
   if(mode==='arrange') return;
   const ch=chains(s,mode)[active[mode]]; if(!ch) return;
+  if(s.auto) s.auto[mode]=0;                      /* drawn by hand now: Fix all leaves it alone */
   if(remove){
     let hit=false;
     chains(s,mode).forEach(o=>{ const i=o.tiles.indexOf(t); if(i>=0){ o.tiles.splice(i,1); hit=true; } });
@@ -225,29 +226,31 @@ function autoChain(){
   if(!panelById(sc().panelId)){ setStatus('Pick an LED panel first'); return; }
   pushUndo(mode==='power'?'auto-build circuits':'auto-build data runs');
   const s=sc();
-  const dir=document.getElementById('aoDir').value;
   if(mode==='data') return autoData(s);
+  const typed=Math.floor(+document.getElementById('aoLen').value)||0;
+  const k=powerBuild(s,document.getElementById('aoDir').value,typed), {seq,len,need,n,max}=k;
+  if(!seq) setStatus('No tiles to map');
+  else if(seq>len*k.avail) setStatus(`Needs ${need} circuits, only ${k.avail} available — ${seq-len*k.avail} tiles left without power. Use a bigger breaker or split the screen`,'bad');
+  else setStatus(`${n} circuit${n===1?'':'s'}, ${seq%len?'up to ':''}${len} tile${len===1?'':'s'} each`
+    +(typed&&max&&typed>max?` — over the breaker, which carries ${max}`:''),typed&&max&&typed>max?'bad':'ok');
+  active.power=0;
+  syncForm(); renderSlots(); redraw(); renderSide(); save();
+}
+/* power circuits snake up and down the columns (or along the rows) from bottom left; a blank
+   length fills each breaker and shares the tiles out evenly so no circuit runs hotter than the rest */
+function powerBuild(s,dir,typed){
   const rows=[...Array(s.rows).keys()], cols=[...Array(s.cols).keys()], rb=[...rows].reverse();
   const seq=[];
   if(dir==='col') cols.forEach((c,i)=>{ (i%2?rows:rb).forEach(r=>{ if(!isOff(s,r,c)) seq.push(key(r,c)); }); });
   else rb.forEach((r,i)=>{ (i%2?[...cols].reverse():cols).forEach(c=>{ if(!isOff(s,r,c)) seq.push(key(r,c)); }); });
-  const list=chains(s,mode);
+  const list=s.circuits, max=tilesPerCircuit(s);
   list.forEach(ch=>ch.tiles=[]);
-  const u=unitOf(s);
-  const avail=list.map((ch,i)=>({ch,i}))
-    .filter(x=>!(mode==='data'&&(isBackupRun(s,x.ch)||portOwner(u,x.i,s))));
-  /* blank box: as many tiles as the breaker carries, shared out evenly so no circuit runs hotter than the rest */
-  const typed=Math.floor(+document.getElementById('aoLen').value)||0, max=tilesPerCircuit(s);
   const need=Math.ceil(seq.length/(typed||max||8));
   const len=typed||Math.ceil(seq.length/Math.max(1,need));
   let n=0;
-  for(let i=0;i<seq.length&&n<avail.length;i+=len,n++) avail[n].ch.tiles=seq.slice(i,i+len);
-  if(!seq.length) setStatus('No tiles to map');
-  else if(seq.length>len*avail.length) setStatus(`Needs ${need} circuits, only ${avail.length} available — ${seq.length-len*avail.length} tiles left without power. Use a bigger breaker or split the screen`,'bad');
-  else setStatus(`${n} circuit${n===1?'':'s'}, ${seq.length%len?'up to ':''}${len} tile${len===1?'':'s'} each`
-    +(typed&&max&&typed>max?` — over the breaker, which carries ${max}`:''),typed&&max&&typed>max?'bad':'ok');
-  active[mode]=avail.length?avail[0].i:0;
-  syncForm(); renderSlots(); redraw(); renderSide(); save();
+  for(let i=0;i<seq.length&&n<list.length;i+=len,n++) list[n].tiles=seq.slice(i,i+len);
+  s.auto=Object.assign(s.auto||{},{power:1});      /* machine-made: Fix all may rebuild it */
+  return {seq:seq.length,len,need,n,max,avail:list.length};
 }
 /* Data runs are mapped the way an LED tech would: every run is a block of whole lines
    (columns for a top or bottom feed, rows for a side feed) snaking out from the feed edge, so
@@ -311,18 +314,25 @@ function bestData(s,cap){
   });
   return best;
 }
+/* map one screen's data runs onto the free ports of its processor (or card) */
+function dataBuild(s){
+  const cap=tilesPerPort(s); if(!cap) return null;
+  const L=bestData(s,cap), u=unitOf(s);
+  s.runs.forEach(ch=>ch.tiles=[]);
+  const avail=s.runs.map((ch,i)=>({ch,i})).filter(x=>!(isBackupRun(s,x.ch)||portOwner(u,x.i,s)));
+  L.runs.forEach((t,n)=>{ if(avail[n]) avail[n].ch.tiles=t; });
+  s.auto=Object.assign(s.auto||{},{data:1});
+  return {L,cap,avail};
+}
 function autoData(s){
-  const p=panelById(s.panelId), cap=tilesPerPort(s);
-  if(!cap){ setStatus('One '+p.model+' is more than a port can carry at '+bitDepth()+'-bit'); return; }
-  const L=bestData(s,cap), runs=L.runs, list=s.runs, u=unitOf(s);
-  list.forEach(ch=>ch.tiles=[]);
+  const p=panelById(s.panelId), k=dataBuild(s);
+  if(!k){ setStatus('One '+p.model+' is more than a port can carry at '+bitDepth()+'-bit'); return; }
+  const {L,cap,avail}=k, runs=L.runs;
   if(!runs.length){ setStatus('No tiles to map'); return; }
-  const avail=list.map((ch,i)=>({ch,i})).filter(x=>!(isBackupRun(s,x.ch)||portOwner(u,x.i,s)));
-  runs.forEach((t,n)=>{ if(avail[n]) avail[n].ch.tiles=t; });
   const side={left:'down the left side',right:'down the right side',top:'along the top',bottom:'along the bottom'}[L.feed];
   const size=L.lo===L.hi?`${L.hi} tiles each`:`${L.lo}–${L.hi} tiles each`;
   const extra=runs.length-Math.ceil(tileCount(s)/cap);
-  if(runs.length>avail.length) setStatus(`Needs ${runs.length} ports, only ${avail.length} free — add a processor and move this screen to it`);
+  if(runs.length>avail.length) setStatus(`Needs ${runs.length} ports, only ${avail.length} free — open Processors to move this screen or split it`);
   else setStatus(`${runs.length} data run${runs.length===1?'':'s'}, ${size} (port holds ${cap}), home runs ${side}`
     +(L.nb>1?` in ${L.nb} bands`:'')
     +(extra>0?` · ${extra} port${extra===1?'':'s'} over the bare minimum so every run starts on the edge`:'')

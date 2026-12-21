@@ -1,4 +1,6 @@
-const SLOTS=20;
+const SLOTS=20;                  /* data ports a screen can use */
+const CSLOTS=120;                /* power circuits a screen can use: a big wall needs well over 20 */
+const nSlots=kind=>kind==='power'?CSLOTS:SLOTS;
 /* 20 colours spread across the full hue circle, ordered so no two chains
    within three positions look alike. Min ΔE 29.5 on screen, 25.7 in print. */
 const PW_PAL=['#fc7200','#108cfe','#03cd80','#f84f3f','#9374fe','#49ba12','#e79a58','#f15def','#09aeef','#eaa700',

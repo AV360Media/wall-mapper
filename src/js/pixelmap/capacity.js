@@ -237,6 +237,7 @@ function pmBuild(){
   if(mirror){ const cw=Math.max(...L.map(o=>o.x+o.W)); L.forEach(o=>o.x=cw-o.x-o.W); }
   const gpu=pm.compMode==='gpu';
   if(!gpu) L.forEach(o=>{ const m=pm.pos[o.id]; if(m){ o.x=Math.max(0,r8(m.x)); o.y=Math.max(0,r8(m.y)); o.manual=true; } });
+  if(!gpu) pmKeepSplits(L,mirror);
   const stageW=up8(Math.max(...L.map(o=>o.x+o.W))), stageH=up8(Math.max(...L.map(o=>o.y+o.H)));
   L.forEach(o=>{ o.sx=o.x; o.sy=o.y; });                       /* stage position, kept whatever the composition mode */
   let compW=stageW, compH=stageH;
@@ -341,6 +342,7 @@ function pmBuild(){
   const lit=L.reduce((a,o)=>a+o.W*o.H,0), litIn=L.reduce((a,o)=>a+o.iw*o.ih,0);
   const avail=Math.max(1,pm.outCount|0||4);
   if(outs.length>avail) warn.push(`This needs ${outs.length} outputs and your media server has ${avail}. Raise the output size limit (HDMI 8K holds more per output), let processors share outputs, or add a second media server.`);
+  if(gpu&&L.some(o=>o.s.grp)) warn.push('Packed 1:1 lays split screens out output by output, so content does not run across their seams by itself. Use Input map to keep the parts together.');
   const slices=L.slice().sort((a,b)=>a.iy-b.iy||a.ix-b.ix);
   return {L,slices,outs,groups,compW,compH,warn,mirror,gpu,lit,litIn,k,n,exact,stagePx:stageW*stageH,stageW,stageH};
 }

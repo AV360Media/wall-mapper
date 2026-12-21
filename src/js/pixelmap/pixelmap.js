@@ -74,3 +74,22 @@ function pmAutoLayout(L){
   L.forEach(o=>{ o.x-=mx; o.y-=my; });
 }
 /* the full map: composition positions, outputs, slices, warnings */
+/* parts of a split screen sit edge to edge in the composition, exactly as in the whole screen,
+   following the part that holds the top-left corner, so content runs straight across the seams */
+function pmKeepSplits(L,mirror){
+  const G=new Map();
+  L.forEach(o=>{ const g=o.s.grp; if(!g||o.s.rows+g.r0>g.R||o.s.cols+g.c0>g.C) return;
+    if(!G.has(g.id)) G.set(g.id,[]); G.get(g.id).push(o); });
+  let moved=false;
+  G.forEach(ps=>{
+    if(ps.length<2||ps.some(o=>o.p.id!==ps[0].p.id)) return;
+    const a=ps.slice().sort((x,y)=>x.s.grp.r0-y.s.grp.r0||x.s.grp.c0-y.s.grp.c0)[0], cw=a.cw, ch=a.ch;
+    /* seen from the back the columns run right to left */
+    const X=o=>mirror?-(o.s.grp.c0+o.s.cols)*cw:o.s.grp.c0*cw;
+    const bx=a.x-X(a), by=a.y-a.s.grp.r0*ch;
+    ps.forEach(o=>{ if(o===a) return; o.x=bx+X(o); o.y=by+o.s.grp.r0*ch; moved=true; });
+  });
+  if(!moved) return;
+  const mx=Math.min(...L.map(o=>o.x)), my=Math.min(...L.map(o=>o.y));
+  L.forEach(o=>{ o.x-=mx; o.y-=my; });
+}

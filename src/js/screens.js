@@ -38,7 +38,7 @@ function dupScreen(){
   pushUndo('duplicate screen');
   const src=sc(), p=nextSpot();
   const copy=JSON.parse(JSON.stringify(src));
-  copy.id=uid('s'); copy.x=p.x; copy.y=p.y;
+  copy.id=uid('s'); copy.x=p.x; copy.y=p.y; delete copy.grp;   /* a copy is not part of the split */
   const base=src.name.replace(/ copy( \d+)?$/,''), has=n=>S.screens.some(x=>x.name===n);   /* "copy", "copy 2"… never "copy copy" */
   let n=1; while(has(base+' copy'+(n>1?' '+n:''))) n++;
   copy.name=base+' copy'+(n>1?' '+n:'');

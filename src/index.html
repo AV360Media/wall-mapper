@@ -709,16 +709,24 @@
 </div>
 
 <div class="mask hide" id="splitModal">
-  <div class="modal" style="width:480px">
+  <div class="modal" style="width:520px">
     <h3 id="spTitle">Split screen</h3>
-    <div class="hint" style="margin:-8px 0 16px">Cuts the screen into two side-by-side screens so each half can run from its own processor. Mapping and cutouts carry over.</div>
-    <div class="g2">
-      <div class="f"><label>Split after column</label><input type="number" min="1" id="spCol" oninput="splitPreview()" /></div>
-      <div class="f"><label>Right half runs from</label><select id="spUnit" onchange="splitPreview()"></select></div>
+    <div class="hint" style="margin:-8px 0 14px">Cuts the screen into parts so each can run from its own processor or output card. Mapping and cutouts carry over, and the pixel map keeps the parts together so content runs straight across the seams.</div>
+    <div class="seg two" style="margin-bottom:12px">
+      <button id="spDirC" onclick="splitDir('c')">Side by side (columns)</button>
+      <button id="spDirR" onclick="splitDir('r')">Stacked (rows)</button>
     </div>
-    <label class="sw" id="spRenumRow">Start the right half's data ports at P1<input type="checkbox" id="spRenum" /></label>
+    <div class="g2">
+      <div class="f"><label>Parts</label><input type="number" min="2" max="8" id="spN" oninput="splitPreview()" /></div>
+      <div class="f" id="spColRow"><label id="spColLbl">Cut after column</label><input type="number" min="1" id="spCol" oninput="splitPreview()" /></div>
+    </div>
+    <div class="f"><label>Other parts run from</label><select id="spUnit" onchange="splitPreview()"></select></div>
+    <label class="sw" id="spRenumRow">Start each moved part's data ports at P1<input type="checkbox" id="spRenum" /></label>
     <div class="sppv" id="spPrev"></div>
+    <div class="hint" id="spSug" style="margin-top:10px"></div>
     <div class="acts">
+      <button class="btn" id="spJoin" onclick="joinSplit()" style="margin-right:auto">Join parts back</button>
+      <button class="btn" onclick="splitSuggest()">Suggest</button>
       <button class="btn" onclick="closeMask('splitModal')">Cancel</button>
       <button class="btn pri" onclick="doSplit()">Split</button>
     </div>

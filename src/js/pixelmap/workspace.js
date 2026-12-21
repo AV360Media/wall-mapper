@@ -152,7 +152,8 @@ function pmDown(e){
   if(!pmMulti.has(id)) pmMulti.clear();
   pmSel=id; const o=pmLast.L.find(q=>q.id===pmSel);
   if(pmLast.gpu){ pmSync(); return; }
-  const grp=[...pmMulti].filter(k=>k!==id).map(k=>pmLast.L.find(q=>q.id===k)).filter(Boolean).map(q=>({id:q.id,x0:q.x,y0:q.y}));
+  const sib=o.s.grp?pmLast.L.filter(q=>q.s.grp&&q.s.grp.id===o.s.grp.id).map(q=>q.id):[];   /* split parts move as one */
+  const grp=[...new Set([...pmMulti,...sib])].filter(k=>k!==id).map(k=>pmLast.L.find(q=>q.id===k)).filter(Boolean).map(q=>({id:q.id,x0:q.x,y0:q.y}));
   pmDrag={id:o.id,sx:e.clientX,sy:e.clientY,x0:o.x,y0:o.y,sc:hit.h.sc,moved:false,grp};
   pmSync();
 }

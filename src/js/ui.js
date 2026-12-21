@@ -53,8 +53,8 @@ window.addEventListener('resize',fitPanels); fitPanels(true);
 function renderTabs(){
   document.getElementById('tabs').innerHTML=
     S.screens.map((s,i)=>`<div class="tab ${i===cur?'on':''}" title="${escp(s.name)}" onclick="selectScreen(${i})" ondblclick="enterFocus(${i})"
-      oncontextmenu="event.preventDefault();openScreenMenu(${i},event.clientX,event.clientY)">${escp(s.name)}</div>`).join('')+
-    `<div class="tab" style="color:var(--tx3)" title="Add a screen" onclick="addScreen()">+</div>`;
+      oncontextmenu="event.preventDefault();openScreenMenu(${i},event.clientX,event.clientY)">${escp(s.name)}<small>${s.cols}×${s.rows}</small></div>`).join('')+
+    `<div class="tab add" title="Add a screen" onclick="addScreen()">+</div>`;
   const on=document.querySelector('#tabs .tab.on'); if(on) on.scrollIntoView({block:'nearest',inline:'nearest'});
   renderEmpty();
 }
@@ -135,31 +135,37 @@ function renderSide(){
   /* the processor's load counts every screen it feeds, not only this one */
   const ptot=procCap(pr), mates=S.screens.filter(x=>unitOf(x)===unitOf(s));
   const cap=ptot?mates.reduce((n,x)=>n+totals(x).px,0)/ptot*100:0;
+  const ul=unitLoad(unitOf(s)), pn=panelById(s.panelId);
+  const kpi=(k,v,w)=>`<div class="kpi${w?' '+w:''}"><span>${k}</span><b>${v}</b></div>`;
+  const row=(k,v,w)=>`<div class="row"><span>${k}</span><span class="v ${w?'w':''}">${v}</span></div>`;
+  const mtr=(k,pc,txt,col)=>{ const p=Math.max(0,pc); col=col||(p>100?'var(--bad)':p>=90?'var(--warn)':'var(--ok)');
+    return `<div class="mtr"><div class="mh"><span>${k}</span><b>${txt}</b></div><div class="trk"><div class="fil" style="width:${Math.min(100,p).toFixed(1)}%;background:${col}"></div></div></div>`; };
+  const cov=(k,n)=>mtr(k,t.tiles?(t.tiles-n)/t.tiles*100:0,`${t.tiles-n} / ${t.tiles} tiles`,n?'var(--warn)':'var(--ok)');   /* how much of the screen is cabled */
   document.getElementById('totals').innerHTML=`
-    <div class="row"><span>Resolution</span><span class="v">${t.resW} × ${t.resH}</span></div>
-    <div class="row"><span>Per panel</span><span class="v">${(()=>{ const pn=panelById(s.panelId); return pn?`${pn.pw} × ${pn.ph} px`:'—'; })()}</span></div>
-    <div class="row"><span>Size</span><span class="v">${t.wmm?ftIn(t.wmm)+' × '+ftIn(t.hmm):'—'}</span></div>
-    ${t.wmm&&curved(s)?`<div class="row"><span>Plan width</span><span class="v">${ftR(geo(s).chord)}</span></div>
-    <div class="row"><span>Curve</span><span class="v">${+geo(s).total.toFixed(1)}° · ${ftR(geo(s).depth)} deep</span></div>`:''}
-    ${viewDist(s)?`<div class="row"><span>Closest view</span><span class="v">${ftR(viewDist(s).min)}</span></div>
-    <div class="row"><span>Best view from</span><span class="v">${ftR(viewDist(s).best)}</span></div>`:''}
-    <div class="row"><span>Tiles</span><span class="v">${t.tiles}</span></div>
-    <div class="row"><span>Weight</span><span class="v">${t.lb?lbFmt(t.lb):'—'}</span></div>
-    <div class="row"><span>Processor</span><span class="v">${escp(unitLabel(unitOf(s)))}</span></div>
-    <div class="row"><span>Processor load${mates.length>1?' · '+mates.length+' screens':''}</span><span class="v ${cap>100?'w':''}">${ptot?cap.toFixed(0)+'%':'—'}</span></div>
-    <div class="row"><span>Ports used</span><span class="v ${unitLoad(unitOf(s)).over?'w':''}">${unitLoad(unitOf(s)).used} / ${unitLoad(unitOf(s)).ports||'—'}</span></div>
-    <div class="row"><span>Port capacity</span><span class="v">${pr.pp?pxN(portCap(pr))+' @ '+capTag():'—'}</span></div>
-    <div class="row"><span>Load max / avg</span><span class="v">${(t.wMax/1000).toFixed(2)} / ${(t.wAvg/1000).toFixed(2)} kW</span></div>
-    <div class="row"><span>No power</span><span class="v ${t.noPwr?'w':''}">${t.noPwr} tiles</span></div>
-    <div class="row"><span>No data</span><span class="v ${t.noDat?'w':''}">${t.noDat} tiles</span></div>`;
+    <div class="kpis">
+      ${kpi('Resolution',t.resW+' × '+t.resH)}${kpi('Tiles',t.tiles)}
+      ${kpi('Width',t.wmm?ftIn(t.wmm):'—')}${kpi('Height',t.wmm?ftIn(t.hmm):'—')}
+      ${kpi('Weight',t.lb?lbFmt(t.lb):'—')}${kpi('Max load',(t.wMax/1000).toFixed(1)+'<i>kW</i>')}
+    </div>
+    <div class="mtrs">
+      ${cov('Power',t.noPwr)}${cov('Data',t.noDat)}
+      ${ptot?mtr('Processor'+(mates.length>1?' · '+mates.length+' screens':''),cap,cap.toFixed(0)+'%'):''}
+      ${ul.ports?mtr('Ports',ul.used/ul.ports*100,ul.used+' / '+ul.ports):''}
+    </div>
+    <div class="rows">
+    ${row('Processor',escp(unitLabel(unitOf(s))))}
+    ${row('Per panel',pn?`${pn.pw} × ${pn.ph} px`:'—')}
+    ${pr.pp?row('Port capacity',pxN(portCap(pr))+' @ '+capTag()):''}
+    ${t.wmm&&curved(s)?row('Plan width',ftR(geo(s).chord))+row('Curve',+geo(s).total.toFixed(1)+'° · '+ftR(geo(s).depth)+' deep'):''}
+    ${viewDist(s)?row('Closest view',ftR(viewDist(s).min))+row('Best view from',ftR(viewDist(s).best)):''}
+    ${row('Average load',(t.wAvg/1000).toFixed(2)+' kW')}
+    </div>`;
   const st=setTotalsCalc();
-  document.getElementById('setTotals').innerHTML=`
-    <div class="row"><span>Screens</span><span class="v">${S.screens.length}</span></div>
-    <div class="row"><span>Tiles</span><span class="v">${st.tiles}</span></div>
-    <div class="row"><span>Pixels</span><span class="v">${(st.px/1e6).toFixed(2)} M</span></div>
-    <div class="row"><span>Weight</span><span class="v">${st.lb?lbFmt(st.lb):'—'}</span></div>
-    <div class="row"><span>Circuits / runs</span><span class="v">${st.circ} / ${st.runs}</span></div>
-    <div class="row"><span>Load max / avg</span><span class="v">${(st.wMax/1000).toFixed(1)} / ${(st.wAvg/1000).toFixed(1)} kW</span></div>`;
+  document.getElementById('setTotals').innerHTML=`<div class="kpis sm">
+    ${kpi('Screens',S.screens.length)}${kpi('Tiles',st.tiles)}${kpi('Pixels',(st.px/1e6).toFixed(2)+'<i>M</i>')}
+    ${kpi('Weight',st.lb?lbFmt(st.lb):'—')}${kpi('Circuits',st.circ)}${kpi('Data runs',st.runs)}
+    ${kpi('Max load',(st.wMax/1000).toFixed(1)+'<i>kW</i>')}${kpi('Average',(st.wAvg/1000).toFixed(1)+'<i>kW</i>')}
+  </div>`;
 }
 function syncForm(){
   const s=sc()||startScreen(blankScreen(1)), p=panelById(s.panelId), o=opt();   /* no screens: show what the next one gets */

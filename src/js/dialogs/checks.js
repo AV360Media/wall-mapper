@@ -42,6 +42,7 @@ function renderChecks(){
   clearTimeout(ckT);
   ckT=setTimeout(()=>{
     const el=document.getElementById('ckPill'); if(!el||!S) return;
+    stepSync();
     if(!S.screens.length){ el.style.display='none'; return; }
     const L=checks(); el.style.display='';
     const bad=L.filter(c=>c.lvl==='bad').length;

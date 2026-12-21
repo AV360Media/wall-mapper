@@ -1090,6 +1090,13 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
 .xh{align-content:start}
 .ckpill.warn{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
 .ckpill.warn i{background:var(--warn)}
+/* run tools under the port grid */
+.runtools{margin-top:12px;background:var(--inner);border-radius:12px;padding:10px 12px}
+.runtools .rt-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--tx2);margin-bottom:6px}
+.runtools .rt-h b{color:var(--tx);font-weight:600}
+.runtools .trk{margin-bottom:10px}
+.runtools .f{margin-bottom:8px}
+.runtools select.btn{appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1175,6 +1182,7 @@ body.noscreens #ctlBtn,body.noscreens #inspGrp{display:none}
       <div id="chainBlock" style="display:none">
         <div class="sechead" id="chainTitle">Circuits</div>
         <div class="slots" id="slots"></div>
+        <div class="runtools" id="runTools" style="display:none"></div>
         <div class="autobox">
           <div class="g2">
             <div class="f" id="aoLenWrap"><label>Tiles per circuit</label><input type="number" min="1" id="aoLen" placeholder="Auto" title="Leave blank to fill each breaker and share the tiles out evenly" /></div>
@@ -2294,10 +2302,12 @@ function portLabel(s,ch){
   const q=portOf(s,ch); if(!q) return '';
   return `${unitLabel(q.u)} · ${q.card?'Card '+q.card+' · ':''}Port ${q.port}`;
 }
+/* a run's own name ("SR truss"): it travels with the tiles when the run moves to another port */
+const portNameOf=(s,ch)=>(ch&&ch.pname)||'';
 function portShort(s,ch){
   const q=portOf(s,ch); if(!q) return '';
-  const pre=units().length>1?unitLabel(q.u)+' ':'';
-  return q.card?`${pre}Card ${q.card} P${q.port}`:pre?`${pre}P${q.port}`:`Port ${q.port}`;
+  const pre=units().length>1?unitLabel(q.u)+' ':'', nm=portNameOf(s,ch);
+  return (q.card?`${pre}Card ${q.card} P${q.port}`:pre?`${pre}P${q.port}`:`Port ${q.port}`)+(nm?` · ${nm}`:'');
 }
 const bkOf=s=>(s.backup||(s.backup={mode:'none',pairs:{},procId:''}));
 const backupFor=(s,ch)=>{const id=bkOf(s).pairs[ch.id];return id?s.runs.find(r=>r.id===id):null;};
@@ -4563,8 +4573,11 @@ function renderSlots(){
     return `<div class="slot ${n?'used':''} ${active[mode]===i?'on':''} ${beyond?'beyond':''}" style="${bk?'opacity:.6;border-style:dashed':''}"
       onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?(upr.cardPorts?' — beyond this card\u2019s port count':' — beyond this processor\u2019s port count'):''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
       ${escp(ch.name)}${bk?'<span class="n">bk</span>':''}
-      <span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span></div>`;
+      ${mode==='data'&&n&&!bk?(()=>{ const pc=runCalc(s,ch).pct;   /* how full the port is */
+        return `<span class="bar" style="right:auto;width:calc(${Math.min(100,pc).toFixed(0)}% - 6px);background:${pc>100?'var(--bad)':ch.color}"></span>`; })()
+        :`<span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span>`}</div>`;
   }).join('');
+  renderRunTools();
 }
 function renderSide(){
   renderEmpty(); renderChecks(); if(!sc()) return;
@@ -5206,10 +5219,10 @@ function renumberRuns(s){
   const used=s.runs.map((r,i)=>runInUse(s,r)?i:-1).filter(i=>i>=0);
   const to=[...Array(SLOTS).keys()].filter(i=>!taken.has(i)).slice(0,used.length);
   if(to.length<used.length) return;
-  const snap=used.map(i=>s.runs[i].tiles.slice()), map={};
+  const snap=used.map(i=>s.runs[i].tiles.slice()), nm=used.map(i=>s.runs[i].pname), map={};
   used.forEach((i,n)=>{ map[s.runs[i].id]=s.runs[to[n]].id; });
-  used.forEach(i=>{ s.runs[i].tiles=[]; });
-  used.forEach((i,n)=>{ s.runs[to[n]].tiles=snap[n]; });
+  used.forEach(i=>{ s.runs[i].tiles=[]; delete s.runs[i].pname; });
+  used.forEach((i,n)=>{ s.runs[to[n]].tiles=snap[n]; if(nm[n]) s.runs[to[n]].pname=nm[n]; });
   const bk=bkOf(s), P={}; Object.entries(bk.pairs||{}).forEach(([a,b])=>{ P[map[a]||a]=map[b]||b; }); bk.pairs=P;
   if(s.portMap){ const M={}; Object.entries(s.portMap).forEach(([a,v])=>{ M[map[a]||a]=v; }); s.portMap=M; }
 }
@@ -5273,6 +5286,62 @@ function joinSplit(){
   closeMask('splitModal'); renderTabs(); syncForm(); renderSlots(); renderSide(); fitView(); save();
   const t=totals(J);
   setStatus(`Joined ${parts.length} parts back into ${J.name}`+(t.noDat||t.noPwr?' · some tiles lost their mapping, see Checks':'')+` · ${MODK}Z to undo`);
+}
+/* ========================= RUN TOOLS ========================= */
+/* Small fixes to one data run on site: turn it round, move it to another port, swap two
+   ports, and give a run a name that shows beside its port. Any of these marks the screen's data as hand-made,
+   so Fix all leaves it alone. */
+function runTouched(s){ if(s.auto) s.auto.data=0; }
+function renderRunTools(){
+  const el=document.getElementById('runTools'); if(!el) return;
+  const s=sc(); if(mode!=='data'||!s){ el.style.display='none'; return; }
+  const i=active.data|0, ch=s.runs[i]; if(!ch){ el.style.display='none'; return; }
+  const n=LT(s,ch).length, q=portOf(s,ch), u=unitOf(s), k=n?runCalc(s,ch):null;
+  const upr=unitProc(u), cap=upr.cardPorts||upr.ports||SLOTS;
+  const opts=s.runs.map((r,j)=>{
+    if(j===i||j>=Math.min(SLOTS,cap)) return '';
+    const own=portOwner(u,j,s); if(own) return '';
+    const mine=runInUse(s,r);
+    return `<option value="${j}">${escp(r.name)}${mine?` (swap, ${LT(s,r).length} tiles)`:' (free)'}</option>`;
+  }).join('');
+  const nm=portNameOf(s,ch);
+  el.style.display='';
+  el.innerHTML=`<div class="rt-h"><b>${escp(ch.name)}</b><span>${n?`${n} tiles · ${pxN(k.px)} of ${pxN(k.cap)} px${k.pct>100?' · over':''}`:'Free port'}</span></div>
+    ${n?`<div class="trk"><div class="fil" style="width:${Math.min(100,k.pct)}%;background:${k.pct>100?'var(--bad)':k.pct>=80?'var(--warn)':'var(--ok)'}"></div></div>`:''}
+    <div class="f"><label>Run name, shown beside the port</label><input id="rtName" value="${escp(nm)}" placeholder="${n?'e.g. SR truss':'Map tiles to this port first'}" ${n?'':'disabled'}
+      onchange="setPortName(this.value)" maxlength="24" /></div>
+    ${n?`<div class="g2">
+      <button class="btn sm" onclick="reverseRun()" title="The last tile becomes the first, so the home run lands at the other end">Reverse run</button>
+      <select class="btn sm" onchange="if(this.value!=='')moveRun(+this.value);this.value=''" title="Move this run's tiles to another port, or swap two ports">
+        <option value="">Move to port…</option>${opts}</select></div>`:''}`;
+}
+function reverseRun(){
+  const s=sc(), ch=s&&s.runs[active.data|0]; if(!ch||!ch.tiles.length) return;
+  pushUndo('reverse run'); ch.tiles.reverse(); runTouched(s);
+  redraw(); renderSlots(); renderSide(); save();
+  setStatus(`${ch.name} now starts at the other end · ${MODK}Z to undo`);
+}
+/* swap runs i and j on a screen, keeping backup pairs and hand-set ports with their tiles */
+function swapRuns(s,i,j){
+  const a=s.runs[i], b=s.runs[j]; [a.tiles,b.tiles]=[b.tiles,a.tiles]; [a.pname,b.pname]=[b.pname,a.pname];
+  if(!a.pname) delete a.pname; if(!b.pname) delete b.pname;
+  const sw=x=>x===a.id?b.id:x===b.id?a.id:x, bk=bkOf(s), P={};
+  Object.entries(bk.pairs||{}).forEach(([x,y])=>{ P[sw(x)]=sw(y); }); bk.pairs=P;
+  if(s.portMap){ const M={}; Object.entries(s.portMap).forEach(([x,v])=>{ M[sw(x)]=v; }); s.portMap=M; }
+}
+function moveRun(j){
+  const s=sc(), i=active.data|0; if(!s||!s.runs[j]||i===j) return;
+  const swap=runInUse(s,s.runs[j]), from=s.runs[i].name, to=s.runs[j].name;
+  pushUndo(swap?'swap ports':'move run');
+  swapRuns(s,i,j); runTouched(s); active.data=j;
+  redraw(); renderSlots(); renderSide(); save();
+  setStatus((swap?`Swapped ${from} and ${to}`:`Moved ${from} to ${to}`)+` · ${MODK}Z to undo`);
+}
+function setPortName(v){
+  const s=sc(), ch=s&&s.runs[active.data|0]; if(!ch) return;
+  v=String(v||'').trim().slice(0,24); if((ch.pname||'')===v) return;
+  pushUndo('port name'); if(v) ch.pname=v; else delete ch.pname;
+  redraw(); renderSide(); save();
 }
 /* ========================= CHECKS + MAP ALL ========================= */
 /* One list of everything that would stop the show going out, kept live in the header.
@@ -7137,7 +7206,7 @@ function pmRebalance(u){
 }
 /* move a data run to another slot, carrying its backup pairing and any manual port */
 function pmMoveRun(s,i,j){
-  const a=s.runs[i], b=s.runs[j]; b.tiles=a.tiles; a.tiles=[];
+  const a=s.runs[i], b=s.runs[j]; b.tiles=a.tiles; a.tiles=[]; if(a.pname){ b.pname=a.pname; delete a.pname; }
   const bk=bkOf(s), P={};
   Object.entries(bk.pairs||{}).forEach(([k,v])=>{ P[k===a.id?b.id:k]=v===a.id?b.id:v; }); bk.pairs=P;
   if(s.portMap&&s.portMap[a.id]){ s.portMap[b.id]=s.portMap[a.id]; delete s.portMap[a.id]; }

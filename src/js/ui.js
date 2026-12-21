@@ -103,8 +103,11 @@ function renderSlots(){
     return `<div class="slot ${n?'used':''} ${active[mode]===i?'on':''} ${beyond?'beyond':''}" style="${bk?'opacity:.6;border-style:dashed':''}"
       onclick="pickSlot(${i})" title="${escp(ch.name)}${beyond?(upr.cardPorts?' — beyond this card\u2019s port count':' — beyond this processor\u2019s port count'):''}${bk?' — backup port':n?' — '+n+' tiles'+(hidden?' ('+hidden+' parked outside the grid)':''):' — free'}">
       ${escp(ch.name)}${bk?'<span class="n">bk</span>':''}
-      <span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span></div>`;
+      ${mode==='data'&&n&&!bk?(()=>{ const pc=runCalc(s,ch).pct;   /* how full the port is */
+        return `<span class="bar" style="right:auto;width:calc(${Math.min(100,pc).toFixed(0)}% - 6px);background:${pc>100?'var(--bad)':ch.color}"></span>`; })()
+        :`<span class="bar" style="background:${bk?'#c084fc':(n?ch.color:'transparent')}"></span>`}</div>`;
   }).join('');
+  renderRunTools();
 }
 function renderSide(){
   renderEmpty(); renderChecks(); if(!sc()) return;

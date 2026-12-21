@@ -106,10 +106,10 @@ function renumberRuns(s){
   const used=s.runs.map((r,i)=>runInUse(s,r)?i:-1).filter(i=>i>=0);
   const to=[...Array(SLOTS).keys()].filter(i=>!taken.has(i)).slice(0,used.length);
   if(to.length<used.length) return;
-  const snap=used.map(i=>s.runs[i].tiles.slice()), map={};
+  const snap=used.map(i=>s.runs[i].tiles.slice()), nm=used.map(i=>s.runs[i].pname), map={};
   used.forEach((i,n)=>{ map[s.runs[i].id]=s.runs[to[n]].id; });
-  used.forEach(i=>{ s.runs[i].tiles=[]; });
-  used.forEach((i,n)=>{ s.runs[to[n]].tiles=snap[n]; });
+  used.forEach(i=>{ s.runs[i].tiles=[]; delete s.runs[i].pname; });
+  used.forEach((i,n)=>{ s.runs[to[n]].tiles=snap[n]; if(nm[n]) s.runs[to[n]].pname=nm[n]; });
   const bk=bkOf(s), P={}; Object.entries(bk.pairs||{}).forEach(([a,b])=>{ P[map[a]||a]=map[b]||b; }); bk.pairs=P;
   if(s.portMap){ const M={}; Object.entries(s.portMap).forEach(([a,v])=>{ M[map[a]||a]=v; }); s.portMap=M; }
 }

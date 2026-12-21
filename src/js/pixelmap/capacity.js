@@ -90,7 +90,7 @@ function pmRebalance(u){
 }
 /* move a data run to another slot, carrying its backup pairing and any manual port */
 function pmMoveRun(s,i,j){
-  const a=s.runs[i], b=s.runs[j]; b.tiles=a.tiles; a.tiles=[];
+  const a=s.runs[i], b=s.runs[j]; b.tiles=a.tiles; a.tiles=[]; if(a.pname){ b.pname=a.pname; delete a.pname; }
   const bk=bkOf(s), P={};
   Object.entries(bk.pairs||{}).forEach(([k,v])=>{ P[k===a.id?b.id:k]=v===a.id?b.id:v; }); bk.pairs=P;
   if(s.portMap&&s.portMap[a.id]){ s.portMap[b.id]=s.portMap[a.id]; delete s.portMap[a.id]; }

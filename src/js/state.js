@@ -135,10 +135,12 @@ function portLabel(s,ch){
   const q=portOf(s,ch); if(!q) return '';
   return `${unitLabel(q.u)} · ${q.card?'Card '+q.card+' · ':''}Port ${q.port}`;
 }
+/* a run's own name ("SR truss"): it travels with the tiles when the run moves to another port */
+const portNameOf=(s,ch)=>(ch&&ch.pname)||'';
 function portShort(s,ch){
   const q=portOf(s,ch); if(!q) return '';
-  const pre=units().length>1?unitLabel(q.u)+' ':'';
-  return q.card?`${pre}Card ${q.card} P${q.port}`:pre?`${pre}P${q.port}`:`Port ${q.port}`;
+  const pre=units().length>1?unitLabel(q.u)+' ':'', nm=portNameOf(s,ch);
+  return (q.card?`${pre}Card ${q.card} P${q.port}`:pre?`${pre}P${q.port}`:`Port ${q.port}`)+(nm?` · ${nm}`:'');
 }
 const bkOf=s=>(s.backup||(s.backup={mode:'none',pairs:{},procId:''}));
 const backupFor=(s,ch)=>{const id=bkOf(s).pairs[ch.id];return id?s.runs.find(r=>r.id===id):null;};
